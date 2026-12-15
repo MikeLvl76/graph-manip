@@ -181,8 +181,21 @@ class Graph:
     def edges(self):
         return self.__edges
 
+    def add_node(self):
+        self.__nodes.append(Node(f"Node #{len(self.__nodes)}"))
+
     def add_nodes(self, *nodes: Node):
         self.__nodes.extend(nodes)
+
+    def remove_node(self):
+        self.__nodes.pop()
+
+    def remove_nodes(self, *nodes: Node):
+        for node in nodes:
+            if node not in self.__nodes:
+                continue
+
+            self.__nodes.remove(node)
 
     def add_edges(self, *edges: Edge):
         self.__edges.extend(edges)
@@ -196,6 +209,10 @@ class Graph:
         edge = source.connect(dest, direction)
         if edge:
             self.__edges.append(edge)
+
+    def clear(self):
+        self.__nodes.clear()
+        self.__edges.clear()
 
     def __str__(self) -> str:
         return "\n".join([str(e) for e in self.__edges])
