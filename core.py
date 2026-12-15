@@ -9,16 +9,21 @@ type Edge_Direction = Literal["left", "right"]
 
 class Node:
     __id: str
-    __value: Any
+    __name: str
+    __value: Any | None
     __edges: list[Edge]
 
-    def __init__(self, value: Any) -> None:
+    def __init__(self, name: str, value: Any | None = None) -> None:
         self.__id = uuid7str()
+        self.__name = name
         self.__value = value
         self.__edges = []
 
     def id(self):
         return self.__id
+
+    def name(self):
+        return self.__name
 
     def value(self):
         return self.__value
@@ -28,6 +33,9 @@ class Node:
 
     def edges(self):
         return self.__edges
+
+    def update_name(self, name: str):
+        self.__name = name
 
     def update_value(self, value: Any):
         self.__value = value
@@ -60,14 +68,30 @@ class Node:
             and (e.has_source(node) or e.has_dest(node))
         )
 
-    def connect(self, node: Node, direction: Edge_Direction, weight: float = 0.0):
+    def connect(
+        self, node: Node, direction: Edge_Direction, weight: float = 0.0
+    ) -> Edge | None:
         if node.id() == self.__id or self.connected_to(node):
-            pass
+            return None
 
-        self.__edges.append(Edge(self, node, weight, direction))
+        edge = Edge(self, node, weight, direction)
+        self.__edges.append(edge)
+        return edge
+
+    def __eq__(self, value: object) -> bool:
+        if not isinstance(value, Node):
+            return False
+
+        return self.__id == value.id()
+
+    def __ne__(self, value: object) -> bool:
+        if not isinstance(value, Node):
+            return True
+
+        return self.__id != value.id()
 
     def __str__(self) -> str:
-        return f"Node: (#{self.__id}, value={self.__value}, {len(self.__edges)} connections)"
+        return f"Node: (#{self.__id}, name={self.__name}, {len(self.__edges)} connection(s))"
 
 
 class Edge:
@@ -121,8 +145,20 @@ class Edge:
     def has_dest(self, node: Node):
         return self.__dest.id() == node.id()
 
+    def __eq__(self, value: object) -> bool:
+        if not isinstance(value, Edge):
+            return False
+
+        return self.__source == value.source() and self.__dest == value.dest()
+
+    def __ne__(self, value: object) -> bool:
+        if not isinstance(value, Edge):
+            return True
+
+        return self.__source != value.source() or self.__dest != value.dest()
+
     def __str__(self) -> str:
-        return f"({self.__source.id()})---{'<' if self.__direction == 'left' else '>'}---({self.__dest.id()})"
+        return f"({self.__source.name()}) ---{'<' if self.__direction == 'left' else '>'}--- ({self.__dest.name()})"
 
 
 class Graph:
@@ -133,8 +169,14 @@ class Graph:
         self.__nodes = []
         self.__edges = []
 
+    def node(self, index: int):
+        return self.__nodes[index]
+
     def nodes(self):
         return self.__nodes
+
+    def edge(self, index: int):
+        return self.__edges[index]
 
     def edges(self):
         return self.__edges
@@ -144,3 +186,16 @@ class Graph:
 
     def add_edges(self, *edges: Edge):
         self.__edges.extend(edges)
+
+    def connect(self, source: Node, dest: Node, direction: Edge_Direction):
+        exists = source in self.__nodes and dest in self.__nodes
+
+        if not exists or source.connected_to(dest):
+            pass
+
+        edge = source.connect(dest, direction)
+        if edge:
+            self.__edges.append(edge)
+
+    def __str__(self) -> str:
+        return "\n".join([str(e) for e in self.__edges])
