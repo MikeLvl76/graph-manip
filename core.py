@@ -6,6 +6,8 @@ from typing import Any, Literal
 from uuid_extensions import uuid7str
 
 type Edge_Direction = Literal["left", "right"]
+type GraphEvent = Literal["node_added", "node_updated", "node_removed", "cleared"]
+type GraphObserver = Callable[[GraphEvent], None]
 
 
 class Node:
@@ -175,10 +177,6 @@ class Edge:
         return f"({self.__source.label()}) ---{'<' if self.__direction == 'left' else '>'}--- ({self.__dest.label()})"
 
 
-type GraphEvent = Literal["node_added", "node_removed", "cleared"]
-type GraphObserver = Callable[[GraphEvent], None]
-
-
 class Graph:
     __nodes: list[Node]
     __edges: list[Edge]
@@ -246,6 +244,13 @@ class Graph:
         edge = source.connect(dest, direction)
         if edge:
             self.__edges.append(edge)
+
+    def rename_node(self, node: Node, label: str):
+        if node not in self.__nodes:
+            return
+
+        node.update_label(label)
+        self.__notify("node_updated")
 
     def clear(self):
         self.__nodes.clear()

@@ -1,6 +1,6 @@
 from pathlib import Path
 from random import randint
-from tkinter import Button, Canvas, Event, Menu, PhotoImage, Tk
+from tkinter import Button, Canvas, Event, Menu, PhotoImage, Tk, simpledialog
 
 from core import Graph, GraphEvent, Node
 
@@ -131,6 +131,22 @@ def copy():
     graph.add_nodes(copy)
 
 
+def rename():
+    node = graph.node_by_id(context_menu_node_id)
+    if node is None:
+        return
+
+    result = simpledialog.askstring(
+        "Rename label",
+        "Enter new label:",
+        initialvalue=node.label(),
+        parent=root,
+    )
+
+    if result:
+        graph.rename_node(node, result)
+
+
 def remove():
     node = graph.node_by_id(context_menu_node_id)
 
@@ -142,8 +158,7 @@ def remove():
 
 context_menu = Menu(canvas, tearoff=0)
 context_menu.add_command(label="Copy", command=copy)
-context_menu.add_command(label="Update")
-context_menu.add_command(label="Rename")
+context_menu.add_command(label="Rename", command=rename)
 context_menu.add_separator()
 context_menu.add_command(label="Remove", command=remove)
 
