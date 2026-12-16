@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Literal
 
 from uuid_extensions import uuid7str
@@ -9,21 +10,21 @@ type Edge_Direction = Literal["left", "right"]
 
 class Node:
     __id: str
-    __name: str
+    __label: str
     __value: Any | None
     __edges: list[Edge]
 
-    def __init__(self, name: str, value: Any | None = None) -> None:
+    def __init__(self, label: str, value: Any | None = None) -> None:
         self.__id = uuid7str()
-        self.__name = name
+        self.__label = label
         self.__value = value
         self.__edges = []
 
     def id(self):
         return self.__id
 
-    def name(self):
-        return self.__name
+    def label(self):
+        return self.__label
 
     def value(self):
         return self.__value
@@ -34,8 +35,8 @@ class Node:
     def edges(self):
         return self.__edges
 
-    def update_name(self, name: str):
-        self.__name = name
+    def update_label(self, label: str):
+        self.__label = label
 
     def update_value(self, value: Any):
         self.__value = value
@@ -91,7 +92,7 @@ class Node:
         return self.__id != value.id()
 
     def __str__(self) -> str:
-        return f"Node: (#{self.__id}, name={self.__name}, {len(self.__edges)} connection(s))"
+        return f"Node: (#{self.__id}, name={self.__label}, {len(self.__edges)} connection(s))"
 
 
 class Edge:
@@ -158,16 +159,32 @@ class Edge:
         return self.__source != value.source() or self.__dest != value.dest()
 
     def __str__(self) -> str:
-        return f"({self.__source.name()}) ---{'<' if self.__direction == 'left' else '>'}--- ({self.__dest.name()})"
+        return f"({self.__source.label()}) ---{'<' if self.__direction == 'left' else '>'}--- ({self.__dest.label()})"
+
+
+type GraphEvent = Literal["node_added", "node_removed", "cleared"]
+type GraphObserver = Callable[[GraphEvent], None]
 
 
 class Graph:
     __nodes: list[Node]
     __edges: list[Edge]
+    __observers: set[GraphObserver]
 
     def __init__(self) -> None:
         self.__nodes = []
         self.__edges = []
+        self.__observers = set()
+
+    def add_observer(self, observer: GraphObserver):
+        self.__observers.add(observer)
+
+    def remove_observer(self, observer: GraphObserver):
+        self.__observers.discard(observer)
+
+    def __notify(self, event: GraphEvent):
+        for observer in tuple(self.__observers):
+            observer(event)
 
     def node(self, index: int):
         return self.__nodes[index]
@@ -183,12 +200,14 @@ class Graph:
 
     def add_node(self):
         self.__nodes.append(Node(f"Node #{len(self.__nodes)}"))
+        self.__notify("node_added")
 
     def add_nodes(self, *nodes: Node):
         self.__nodes.extend(nodes)
 
     def remove_node(self):
         self.__nodes.pop()
+        self.__notify("node_removed")
 
     def remove_nodes(self, *nodes: Node):
         for node in nodes:
@@ -213,6 +232,7 @@ class Graph:
     def clear(self):
         self.__nodes.clear()
         self.__edges.clear()
+        self.__notify("cleared")
 
     def __str__(self) -> str:
         return "\n".join([str(e) for e in self.__edges])
