@@ -1,6 +1,6 @@
 from pathlib import Path
 from random import randint
-from tkinter import Button, Canvas, Event, PhotoImage, Tk
+from tkinter import Button, Canvas, Event, Menu, PhotoImage, Tk
 
 from core import Graph, GraphEvent, Node
 
@@ -11,6 +11,7 @@ NODE_BG_COLOR_HOVER = "#343435"
 NODE_BORDER_COLOR = "#e9e4e4"
 NODE_BORDER_COLOR_SELECTED = "#1C7905"
 NODE_TEXT_COLOR = "#f0ebeb"
+NODE_TEXT_COLOR_HOVER = "#838282"
 
 root = Tk()
 SCREEN_WIDTH = int(root.winfo_screenwidth() * 0.8)
@@ -18,6 +19,7 @@ SCREEN_HEIGHT = int(root.winfo_screenheight() * 0.8)
 root.geometry(f"{SCREEN_WIDTH}x{SCREEN_HEIGHT}")
 root.resizable(False, False)
 root.title("Graph Manipulation")
+root.attributes("-topmost", True)  # type: ignore
 
 canvas = Canvas(root, bg=CANVAS_BG_COLOR, width=SCREEN_WIDTH, height=SCREEN_HEIGHT)
 canvas.pack()
@@ -51,6 +53,7 @@ for i, op in enumerate(operations):  # type: ignore
 
 
 focused_item: int | None = None
+context_menu_node_id: str | None = None
 
 
 def render_node(node: Node):
@@ -118,20 +121,91 @@ def render(event: GraphEvent | None = None):
 graph.add_observer(render)
 
 
-canvas.tag_bind(
-    "node-container",
-    "<Enter>",
-    lambda e: canvas.itemconfig(
-        e.widget.find_withtag("current"),  # type: ignore
-        fill=NODE_BG_COLOR_HOVER,
-    ),
-)
+def copy():
+    node = graph.node_by_id(context_menu_node_id)
+
+    if node is None:
+        return
+
+    copy = node.copy()
+    graph.add_nodes(copy)
+
+
+def remove():
+    node = graph.node_by_id(context_menu_node_id)
+
+    if node is None:
+        return
+
+    graph.remove_nodes(node)
+
+
+context_menu = Menu(canvas, tearoff=0)
+context_menu.add_command(label="Copy", command=copy)
+context_menu.add_command(label="Update")
+context_menu.add_command(label="Rename")
+context_menu.add_separator()
+context_menu.add_command(label="Remove", command=remove)
+
+
+def open_menu(e: Event):
+    global context_menu_node_id
+
+    items = canvas.find_withtag("current")
+    node = items[0] if items else None
+
+    if node is None:
+        return
+
+    tags = canvas.gettags(node)
+    node_tag = next(
+        (tag for tag in tags if tag.startswith("node_id_")),
+        None,
+    )
+
+    if node_tag is None:
+        return
+
+    context_menu_node_id = node_tag.removeprefix("node_id_")
+    context_menu.tk_popup(e.x_root, e.y_root)
+
+
+canvas.tag_bind("graph", "<Button-3>", open_menu)
+
+
+def on_mouse_enter(e: Event):
+    items = canvas.find_withtag("current")
+    node = items[0] if items else None
+
+    if node is None:
+        return
+
+    if "node-label" in canvas.gettags(node):
+        canvas.itemconfig(node, fill=NODE_TEXT_COLOR_HOVER)
+    else:
+        canvas.itemconfig(node, fill=NODE_BG_COLOR_HOVER)
+
+
+def on_mouse_leave(e: Event):
+    items = canvas.find_withtag("current")
+    node = items[0] if items else None
+
+    if node is None:
+        return
+
+    if "node-label" in canvas.gettags(node):
+        canvas.itemconfig(node, fill=NODE_TEXT_COLOR)
+    else:
+        canvas.itemconfig(node, fill=NODE_BG_COLOR)
+
 
 canvas.tag_bind(
-    "node-container",
-    "<Leave>",
-    lambda e: canvas.itemconfig(e.widget.find_withtag("current"), fill=NODE_BG_COLOR),  # type: ignore
+    "graph",
+    "<Enter>",
+    on_mouse_enter,
 )
+
+canvas.tag_bind("graph", "<Leave>", on_mouse_leave)
 
 
 def focus(e: Event):

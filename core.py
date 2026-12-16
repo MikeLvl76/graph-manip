@@ -44,6 +44,19 @@ class Node:
     def add(self, edge: Edge):
         self.__edges.append(edge)
 
+    def copy(self) -> Node:
+        n = Node(self.__label, self.__value)
+        n.__edges = self.__edges[:]
+
+        for edge in n.__edges:
+            if edge.has_dest(self):
+                edge.set_dest(n)
+
+            elif edge.has_source(self):
+                edge.set_source(n)
+
+        return n
+
     def edge_between(self, node: Node):
         return next(
             (
@@ -189,6 +202,9 @@ class Graph:
     def node(self, index: int):
         return self.__nodes[index]
 
+    def node_by_id(self, id: str | None) -> Node | None:
+        return next((n for n in self.__nodes if n.id() == id), None)
+
     def nodes(self):
         return self.__nodes
 
@@ -204,6 +220,7 @@ class Graph:
 
     def add_nodes(self, *nodes: Node):
         self.__nodes.extend(nodes)
+        self.__notify("node_added")
 
     def remove_node(self):
         self.__nodes.pop()
@@ -215,6 +232,7 @@ class Graph:
                 continue
 
             self.__nodes.remove(node)
+        self.__notify("node_removed")
 
     def add_edges(self, *edges: Edge):
         self.__edges.extend(edges)
