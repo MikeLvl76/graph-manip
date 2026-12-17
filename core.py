@@ -6,7 +6,9 @@ from typing import Any, Literal
 from uuid_extensions import uuid7str
 
 type Edge_Direction = Literal["left", "right"]
-type GraphEvent = Literal["node_added", "node_updated", "node_removed", "cleared"]
+type GraphEvent = Literal[
+    "node_added", "node_updated", "node_removed", "edge_added", "cleared"
+]
 type GraphObserver = Callable[[GraphEvent], None]
 
 
@@ -85,12 +87,12 @@ class Node:
         )
 
     def connect(
-        self, node: Node, direction: Edge_Direction, weight: float = 0.0
+        self, node: Node, direction: Edge_Direction, weight: float = 0
     ) -> Edge | None:
         if node.id() == self.__id or self.connected_to(node):
             return None
 
-        edge = Edge(self, node, weight, direction)
+        edge = Edge(self, node, direction, weight)
         self.__edges.append(edge)
         return edge
 
@@ -111,6 +113,7 @@ class Node:
 
 
 class Edge:
+    __id: str
     __source: Node
     __dest: Node
     __weight: float
@@ -120,16 +123,20 @@ class Edge:
         self,
         n1: Node,
         n2: Node,
-        weight: float,
         direction: Edge_Direction,
+        weight: float = 0,
     ) -> None:
+        self.__id = uuid7str()
         self.__source = n2 if direction == "left" else n1
         self.__dest = n1 if direction == "left" else n2
-        self.__weight = weight
         self.__direction = direction
+        self.__weight = weight
 
         self.__source.add(self)
         self.__dest.add(self)
+
+    def id(self):
+        return self.__id
 
     def source(self):
         return self.__source
@@ -234,6 +241,7 @@ class Graph:
 
     def add_edges(self, *edges: Edge):
         self.__edges.extend(edges)
+        self.__notify("edge_added")
 
     def connect(self, source: Node, dest: Node, direction: Edge_Direction):
         exists = source in self.__nodes and dest in self.__nodes
