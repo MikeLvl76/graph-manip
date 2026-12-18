@@ -19,7 +19,8 @@ class Node:
     __edges: list[Edge]
 
     def __init__(self, label: str, value: Any | None = None) -> None:
-        self.__id = uuid7str()
+        id = uuid7str()
+        self.__id = id[id.rindex("-") + 1 :]
         self.__label = label
         self.__value = value
         self.__edges = []
@@ -72,11 +73,26 @@ class Node:
             None,
         )
 
-    def has_neighbors(self):
+    def has_connections(self):
         return len(self.__edges) > 0
 
-    def neighbors(self):
+    def connections(self):
         return filter(lambda e: e.has_source(self) or e.has_dest(self), self.__edges)
+
+    def neighbors(self):
+        neighbors: list[Node] = []
+        if len(self.__edges) == 0:
+            return neighbors
+
+        neighbors: list[Node] = []
+        for e in self.edges():
+            if e.has_dest(self):
+                neighbors.append(e.source())
+
+            elif e.has_source(self):
+                neighbors.append(e.dest())
+
+        return neighbors
 
     def connected_to(self, node: Node):
         return any(
@@ -126,7 +142,8 @@ class Edge:
         direction: Edge_Direction,
         weight: float = 0,
     ) -> None:
-        self.__id = uuid7str()
+        id = uuid7str()
+        self.__id = id[id.rindex("-") + 1 :]
         self.__source = n2 if direction == "left" else n1
         self.__dest = n1 if direction == "left" else n2
         self.__direction = direction

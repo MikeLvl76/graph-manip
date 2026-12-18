@@ -1,10 +1,70 @@
 from pathlib import Path
 from random import randint
-from tkinter import Button, Canvas, Event, Menu, PhotoImage, Tk, simpledialog
+from tkinter import (
+    Button,
+    Canvas,
+    Event,
+    Frame,
+    Label,
+    Menu,
+    PhotoImage,
+    Tk,
+    Toplevel,
+    simpledialog,
+)
+from tkinter.ttk import Separator
 
 from core import Edge, Graph, GraphEvent, Node
 
-graph = Graph()
+
+class Tooltip:
+    __master: Tk
+    __popup: Toplevel
+    __head: Label
+    __content: Label
+
+    def __init__(self, master: Tk):
+        self.__master = master
+
+        self.__popup = Toplevel(self.__master)
+        self.__popup.withdraw()
+        self.__popup.overrideredirect(True)
+        self.__popup.attributes("-topmost", True)  # pyright: ignore[reportUnknownMemberType]
+
+        frame = Frame(self.__popup, borderwidth=1, relief="solid")
+        frame.pack(expand=True, fill="both")
+
+        self.__head = Label(frame, state="disabled")
+        self.__head.pack(padx=8, pady=4)
+
+        Separator(frame).pack(side="top", fill="x", pady=2)
+
+        self.__content = Label(frame, state="disabled")
+        self.__content.pack(padx=8, pady=4)
+
+    def set_head(self, text: str):
+        self.__head.config(text=text, state="normal")
+
+    def set_content(self, text: str):
+        self.__content.config(text=text, state="normal")
+
+    def show(self, e: Event, item: int):
+        offset = 5
+
+        x = e.x_root + offset
+        y = e.y_root + offset
+        self.__popup.geometry(f"+{x}+{y}")
+        self.__popup.deiconify()
+        self.__popup.lift()  # pyright: ignore[reportUnknownMemberType]
+
+    def hide(self, e: Event):
+        if self.__popup and self.__popup.winfo_exists():
+            self.__popup.withdraw()
+
+    def cleanup(self, e: Event):
+        if self.__popup and self.__popup.winfo_exists() and e.widget == self.__master:
+            self.__popup.destroy()
+
 
 CANVAS_BG_COLOR = "#000000"
 NODE_BG_COLOR = "#131313"
@@ -38,6 +98,9 @@ canvas = Canvas(
     height=SCREEN_HEIGHT,
 )
 canvas.pack()
+
+graph = Graph()
+tooltip = Tooltip(root)
 
 
 # Toolbar
@@ -414,6 +477,22 @@ def on_mouse_enter(e: Event):
     elif "node-container" in tags:
         canvas.itemconfig(item, fill=NODE_BG_COLOR_HOVER)
 
+    node_id = get_node_id(item)
+    node = graph.node_by_id(node_id)
+
+    if node:
+        tooltip.set_head(f"Node #{node_id}")
+
+        text = f"Connections: {len(node.edges())}"
+
+        if node.has_connections():
+            for n in node.neighbors():
+                text += "\n" + f"Connected to node #{n.id()}\n"
+
+        tooltip.set_content(text)
+
+    tooltip.show(e, item)
+
 
 def on_mouse_leave(e: Event):
     items = canvas.find_withtag("current")
@@ -432,6 +511,8 @@ def on_mouse_leave(e: Event):
 
     elif "node-container" in tags:
         canvas.itemconfig(item, fill=NODE_BG_COLOR)
+
+    tooltip.hide(e)
 
 
 canvas.tag_bind("graph", "<Enter>", on_mouse_enter)
@@ -475,11 +556,12 @@ def focus(item: int | None):
 
 
 def on_mouse_press(e: Event):
-    global dragged_node_tag
-    global last_mouse_position
-    global edge_source_id
-    global is_focused_on_edge
-    global edge_source_connector
+    global \
+        dragged_node_tag, \
+        last_mouse_position, \
+        edge_source_id, \
+        is_focused_on_edge, \
+        edge_source_connector
 
     items = canvas.find_withtag("current")
     item = items[0] if items else None
@@ -592,11 +674,12 @@ def on_mouse_motion(e: Event):
 
 
 def on_mouse_release(e: Event):
-    global dragged_node_tag
-    global last_mouse_position
-    global edge_source_id
-    global edge_source_connector
-    global is_focused_on_edge
+    global \
+        dragged_node_tag, \
+        last_mouse_position, \
+        edge_source_id, \
+        edge_source_connector, \
+        is_focused_on_edge
 
     if is_focused_on_edge:
         target_id: str | None = None
@@ -610,7 +693,6 @@ def on_mouse_release(e: Event):
             e.y + area,
         )
 
-        # Only a connector can be the destination of a new edge.
         for item in reversed(overlapping):
             tags = canvas.gettags(item)
 
@@ -643,7 +725,6 @@ def on_mouse_release(e: Event):
             if source is not None and dest is not None:
                 edge = Edge(source, dest, "left")
 
-                # Set metadata before add_edges: it may trigger render().
                 edge_connectors[str(edge.id())] = (
                     edge_source_connector,
                     target_connector,
@@ -669,7 +750,7 @@ canvas.bind("<ButtonRelease-1>", on_mouse_release)
 
 def draw_background():
     n = 100
-    start_x, start_y = 0, 5
+    start_x0, start_y0, start_x1, start_y1 = 0, 5, 5, 10
     gap = 15
 
     for i in range(n):
@@ -677,11 +758,11 @@ def draw_background():
             if i % 9 != 0 and j % 9 != 0:
                 continue
 
-            x0 = start_x + i * gap
-            y0 = start_x + j * gap
+            x0 = start_x0 + i * gap
+            y0 = start_y0 + j * gap
 
-            x1 = start_y + i * gap
-            y1 = start_y + j * gap
+            x1 = start_x1 + i * gap
+            y1 = start_y1 + j * gap
 
             canvas.create_oval(
                 x0,
@@ -696,4 +777,6 @@ def draw_background():
 
 draw_background()
 render()
+
+root.bind("<Destroy>", tooltip.cleanup)
 root.mainloop()
