@@ -6,127 +6,84 @@ from uuid_extensions import uuid7str
 
 type EdgeDirection = Literal["left", "right"]
 
+from abc import ABC
 
-class Node:
-    __id: str
-    __label: str
+
+class Element(ABC):
+    _id: str
+    _label: str | None
+
+    def __init__(self) -> None:
+        id = uuid7str()
+        self._id = id[id.rindex("-") + 1 :]
+        self._label = None
+
+    def get_id(self) -> str:
+        return self._id
+
+    def get_label(self) -> str | None:
+        return self._label
+
+    def set_label(self, label: str) -> None:
+        self._label = label
+
+    def __eq__(self, value: object) -> bool:
+        if not isinstance(value, Element):
+            return False
+
+        return self._id == value.get_id()
+
+    def __ne__(self, value: object) -> bool:
+        if not isinstance(value, Element):
+            return True
+
+        return self._id != value.get_id()
+
+
+class Node(Element):
     __value: Any | None
     __edges: list[Edge]
 
-    def __init__(self, label: str, value: Any | None = None) -> None:
-        id = uuid7str()
-        self.__id = id[id.rindex("-") + 1 :]
-        self.__label = label
+    def __init__(self, value: Any | None = None) -> None:
+        super().__init__()
+        self._label = f"Node #{self._id}"
         self.__value = value
         self.__edges = []
 
-    def id(self):
-        return self.__id
-
-    def label(self):
-        return self.__label
-
-    def value(self):
+    def get_value(self) -> None:
         return self.__value
 
-    def edge(self, index: int):
+    def is_single(self) -> bool:
+        return len(self.__edges) == 0
+
+    def add_edge(self, edge: Edge) -> None:
+        if not edge or edge in self.__edges:
+            return
+
+        self.__edges.append(edge)
+
+    def get_edge(self, index: int) -> Edge | None:
         return self.__edges[index]
 
-    def edges(self):
+    def get_edges(self) -> list[Edge]:
         return self.__edges
 
-    def update_label(self, label: str):
-        self.__label = label
-
-    def update_value(self, value: Any):
+    def set_value(self, value: Any) -> None:
         self.__value = value
 
-    def add(self, edge: Edge):
-        self.__edges.append(edge)
+    def isolate(self) -> None:
+        for edge in self.__edges:
+            edge.remove_connection(self)
 
-    def copy(self) -> Node:
-        n = Node(self.__label, self.__value)
-        n.__edges = self.__edges[:]
-
-        for edge in n.__edges:
-            if edge.has_dest(self):
-                edge.set_dest(n)
-
-            elif edge.has_source(self):
-                edge.set_source(n)
-
-        return n
-
-    def edge_between(self, node: Node):
-        return next(
-            (
-                e
-                for e in self.__edges
-                if (e.has_source(self) or e.has_dest(self))
-                and (e.has_source(node) or e.has_dest(node))
-            ),
-            None,
-        )
-
-    def has_connections(self):
-        return len(self.__edges) > 0
-
-    def connections(self):
-        return filter(lambda e: e.has_source(self) or e.has_dest(self), self.__edges)
-
-    def neighbors(self):
-        neighbors: list[Node] = []
-        if len(self.__edges) == 0:
-            return neighbors
-
-        neighbors: list[Node] = []
-        for e in self.edges():
-            if e.has_dest(self):
-                neighbors.append(e.source())
-
-            elif e.has_source(self):
-                neighbors.append(e.dest())
-
-        return neighbors
-
-    def connected_to(self, node: Node):
-        return any(
-            e
-            for e in self.__edges
-            if (e.has_source(self) or e.has_dest(self))
-            and (e.has_source(node) or e.has_dest(node))
-        )
-
-    def connect(
-        self, node: Node, direction: EdgeDirection, weight: float = 0
-    ) -> Edge | None:
-        if node.id() == self.__id or self.connected_to(node):
-            return None
-
-        edge = Edge(self, node, direction, weight)
-        self.__edges.append(edge)
-        return edge
-
-    def __eq__(self, value: object) -> bool:
-        if not isinstance(value, Node):
-            return False
-
-        return self.__id == value.id()
-
-    def __ne__(self, value: object) -> bool:
-        if not isinstance(value, Node):
-            return True
-
-        return self.__id != value.id()
+        self.__edges.clear()
 
     def __str__(self) -> str:
-        return f"Node: (#{self.__id}, name={self.__label}, {len(self.__edges)} connection(s))"
+        return f"Node: (#{self._id}, name={self._label}, {len(self.__edges)} connection(s))"
 
 
-class Edge:
-    __id: str
-    __source: Node
-    __dest: Node
+class Edge(Element):
+    __source: Node | None
+    __dest: Node | None
     __weight: float
     __direction: EdgeDirection
 
@@ -137,60 +94,67 @@ class Edge:
         direction: EdgeDirection,
         weight: float = 0,
     ) -> None:
-        id = uuid7str()
-        self.__id = id[id.rindex("-") + 1 :]
+        super().__init__()
         self.__source = n2 if direction == "left" else n1
         self.__dest = n1 if direction == "left" else n2
         self.__direction = direction
         self.__weight = weight
 
-        self.__source.add(self)
-        self.__dest.add(self)
-
-    def id(self):
-        return self.__id
-
-    def source(self):
+    def get_source(self) -> Node | None:
         return self.__source
 
-    def dest(self):
+    def get_dest(self) -> Node | None:
         return self.__dest
 
-    def weight(self):
+    def get_opposite_of(self, node: Node) -> Node | None:
+        if not node:
+            return None
+
+        if self.__source == node:
+            return self.__dest
+
+        if self.__dest == node:
+            return self.__source
+
+        return None
+
+    def get_weight(self) -> float:
         return self.__weight
 
-    def direction(self):
+    def get_direction(self) -> EdgeDirection:
         return self.__direction
 
-    def set_source(self, node: Node):
+    def set_source(self, node: Node) -> None:
         self.__source = node
 
-    def set_dest(self, node: Node):
+    def set_dest(self, node: Node) -> None:
         self.__dest = node
 
-    def set_weight(self, weight: float = 0.0):
+    def set_weight(self, weight: float = 0.0) -> None:
         self.__weight = weight
 
-    def set_direction(self, direction: EdgeDirection):
+    def set_direction(self, direction: EdgeDirection) -> None:
         self.__direction = direction
 
-    def has_source(self, node: Node):
-        return self.__source.id() == node.id()
-
-    def has_dest(self, node: Node):
-        return self.__dest.id() == node.id()
-
-    def __eq__(self, value: object) -> bool:
-        if not isinstance(value, Edge):
+    def contains(self, node: Node) -> bool:
+        if not node:
             return False
 
-        return self.__source == value.source() and self.__dest == value.dest()
+        return self.__source == node or self.__dest == node
 
-    def __ne__(self, value: object) -> bool:
-        if not isinstance(value, Edge):
-            return True
+    def remove_connection(self, node: Node) -> None:
+        if not self.contains(node):
+            return
 
-        return self.__source != value.source() or self.__dest != value.dest()
+        if self.__source == node:
+            self.__source = None
+
+        elif self.__dest == node:
+            self.__dest = None
 
     def __str__(self) -> str:
-        return f"({self.__source.label()}) ---{'<' if self.__direction == 'left' else '>'}--- ({self.__dest.label()})"
+        source = f"({self.__source._label})" if self.__source else "None"
+        dest = f"({self.__dest._label})" if self.__dest else "None"
+        direction = f"{'<<<' if self.__direction == 'left' else '>>>'}"
+
+        return f"({source}) ===== {direction} ===== ({dest})"

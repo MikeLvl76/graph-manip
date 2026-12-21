@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Literal
 
-from src.core.element import Edge, EdgeDirection, Node
+from src.core.element import Edge, Node
 
 type GraphEvent = Literal[
     "node_added", "node_updated", "node_removed", "edge_added", "cleared"
@@ -13,12 +13,10 @@ type GraphObserver = Callable[[GraphEvent], None]
 
 class Graph:
     __nodes: list[Node]
-    __edges: list[Edge]
     __observers: set[GraphObserver]
 
     def __init__(self) -> None:
         self.__nodes = []
-        self.__edges = []
         self.__observers = set()
 
     def add_observer(self, observer: GraphObserver):
@@ -31,22 +29,13 @@ class Graph:
         for observer in tuple(self.__observers):
             observer(event)
 
-    def node(self, index: int):
-        return self.__nodes[index]
+    def get_node(self, id: str | None) -> Node | None:
+        return next((n for n in self.__nodes if n.get_id() == id), None)
 
-    def node_by_id(self, id: str | None) -> Node | None:
-        return next((n for n in self.__nodes if n.id() == id), None)
-
-    def nodes(self):
+    def get_nodes(self) -> list[Node]:
         return self.__nodes
 
-    def edge(self, index: int):
-        return self.__edges[index]
-
-    def edges(self):
-        return self.__edges
-
-    def add_node(self):
+    def add_default_node(self):
         self.__nodes.append(Node(f"Node #{len(self.__nodes)}"))
         self.__notify("node_added")
 
@@ -54,44 +43,94 @@ class Graph:
         self.__nodes.extend(nodes)
         self.__notify("node_added")
 
-    def remove_node(self):
-        self.__nodes.pop()
+    # Example: n1, n2, n3
+    # n1 connects to n2
+    # n2 connects to n3
+    # n3 connects to n1
+    def connect_nodes(self, *targets: Node) -> bool:
+        # Must at least have 2 nodes
+        if len(targets) < 2:
+            return False
+
+        successfully_connected = 0
+        for i in range(1, len(targets)):
+            prev = targets[i - 1] if i < len(targets) - 1 else targets[0]
+            curr = targets[i]
+
+            already_connected = any(e for e in prev.get_edges() if e.contains(curr))
+
+            if already_connected:
+                continue
+
+            prev.add_edge(Edge(prev, curr, "left"))
+            curr.add_edge(Edge(prev, curr, "left"))
+
+            successfully_connected += 1
+
+        if successfully_connected == 0:
+            return False
+
+        self.__notify("edge_added")
+        return True
+
+    def rename_node(self, node: Node, label: str) -> None:
+        if not node or node not in self.__nodes or not label:
+            return
+
+        node.set_label(label)
+        self.__notify("node_updated")
+
+    def remove_last_node(self) -> None:
+        if len(self.__nodes) == 0:
+            return
+
+        removed = self.__nodes.pop()
+        removed.isolate()
         self.__notify("node_removed")
 
-    def remove_nodes(self, *nodes: Node):
+    def remove_nodes(self, *nodes: Node) -> None:
         for node in nodes:
             if node not in self.__nodes:
                 continue
 
-            # TODO: remove connected edges to node
+            node.isolate()
             self.__nodes.remove(node)
         self.__notify("node_removed")
 
-    def add_edges(self, *edges: Edge):
-        self.__edges.extend(edges)
-        self.__notify("edge_added")
+    def get_edges(self) -> list[Edge]:
+        edges: list[Edge] = []
 
-    def connect(self, source: Node, dest: Node, direction: EdgeDirection):
-        exists = source in self.__nodes and dest in self.__nodes
+        for n in self.__nodes:
+            edges.extend(n.get_edges())
 
-        if not exists or source.connected_to(dest):
-            pass
+        return edges
 
-        edge = source.connect(dest, direction)
-        if edge:
-            self.__edges.append(edge)
+    def has_edge_between(self, n1: Node, n2: Node) -> bool:
+        return any(e for e in n1.get_edges() if e.contains(n2))
 
-    def rename_node(self, node: Node, label: str):
-        if node not in self.__nodes:
-            return
+    def get_edge_between(self, n1: Node, n2: Node) -> Edge | None:
+        return next((e for e in n1.get_edges() if e.contains(n2)), None)
 
-        node.update_label(label)
-        self.__notify("node_updated")
+    def get_neighbors(self, node: Node) -> list[Node]:
+        neighbors: list[Node] = []
+
+        if node.is_single():
+            return neighbors
+
+        for edge in node.get_edges():
+            opposite = edge.get_opposite_of(node)
+
+            if opposite:
+                neighbors.append(opposite)
+
+        return neighbors
 
     def clear(self):
         self.__nodes.clear()
-        self.__edges.clear()
         self.__notify("cleared")
 
     def __str__(self) -> str:
-        return "\n".join([str(e) for e in self.__edges])
+        node_count = f"{len(self.__nodes)} nodes"
+        edge_count = f"{len([e for n in self.__nodes for e in n.get_edges()])} edges"
+
+        return f"{node_count}\n{edge_count}"

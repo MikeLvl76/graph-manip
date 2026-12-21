@@ -55,11 +55,11 @@ tooltip = Tooltip(root)
 
 
 def add_node():
-    graph.add_node()
+    graph.add_default_node()
 
 
 def remove_node():
-    graph.remove_node()
+    graph.remove_last_node()
 
 
 def clear_graph():
@@ -168,15 +168,15 @@ def get_connector_index(item: int) -> int | None:
 
 
 def update_connected_edges(node_id: str):
-    for edge in graph.edges():
-        source_id = edge.source().id()
-        dest_id = edge.dest().id()
+    for edge in graph.get_edges():
+        source_id = edge.get_source().get_id()
+        dest_id = edge.get_dest().get_id()
 
         if node_id not in (source_id, dest_id):
             continue
 
         source_connector, dest_connector = edge_connectors.get(
-            str(edge.id()),
+            str(edge.get_id()),
             (0, 0),
         )
 
@@ -186,7 +186,7 @@ def update_connected_edges(node_id: str):
         if source is None or dest is None:
             continue
 
-        item = edge_items.get(str(edge.id()))
+        item = edge_items.get(str(edge.get_id()))
 
         if item is not None:
             canvas.coords(item, *source, *dest)
@@ -196,7 +196,7 @@ def update_connected_edges(node_id: str):
 
 
 def render_node(node: Node):
-    node_id = node.id()
+    node_id = node.get_id()
     node_tag = f"node_id_{node_id}"
 
     if node_id not in node_positions:
@@ -247,7 +247,7 @@ def render_node(node: Node):
         points,
         outline=NODE_BORDER_COLOR,
         fill=NODE_BG_COLOR,
-        tags=("graph", node_tag, "node-container"),
+        tags=("graph", "node", node_tag, "node-container"),
         smooth=True,
         splinesteps=128,
     )
@@ -255,9 +255,9 @@ def render_node(node: Node):
     canvas.create_text(
         x0 + width / 2,
         y0 + height / 2,
-        text=node.label(),
+        text=node.get_label(),
         fill=NODE_TEXT_COLOR,
-        tags=("graph", node_tag, "node-label"),
+        tags=("graph", "node", node_tag, "node-label"),
     )
 
     canvas.create_oval(
@@ -282,11 +282,11 @@ def render_node(node: Node):
 
 
 def render_edge(edge: Edge):
-    source_id = edge.source().id()
-    dest_id = edge.dest().id()
+    source_id = edge.get_source().get_id()
+    dest_id = edge.get_dest().get_id()
 
     source_connector, dest_connector = edge_connectors.get(
-        str(edge.id()),
+        str(edge.get_id()),
         (0, 0),
     )
 
@@ -301,21 +301,21 @@ def render_edge(edge: Edge):
         *dest,
         fill=EDGE_CONNECTOR_BG_COLOR,
         width=3,
-        tags=("graph", "edge", f"edge_id_{edge.id()}"),
+        tags=("graph", "edge", f"edge_id_{edge.get_id()}"),
     )
 
-    edge_items[str(edge.id())] = item
+    edge_items[str(edge.get_id())] = item
 
 
 def render(event: GraphEvent | None = None):
     canvas.delete("graph")
     edge_items.clear()
 
-    nodes = graph.nodes()
-    edges = graph.edges()
+    nodes = graph.get_nodes()
+    edges = graph.get_edges()
 
-    node_ids = {node.id() for node in nodes}
-    edge_ids = {str(edge.id()) for edge in edges}
+    node_ids = {node.get_id() for node in nodes}
+    edge_ids = {str(edge.get_id()) for edge in edges}
 
     for node_id in list(node_positions):
         if node_id not in node_ids:
@@ -342,7 +342,7 @@ graph.add_observer(render)
 
 
 def copy():
-    node = graph.node_by_id(context_menu_node_id)
+    node = graph.get_node(context_menu_node_id)
 
     if node is None:
         return
@@ -352,7 +352,7 @@ def copy():
 
 
 def rename():
-    node = graph.node_by_id(context_menu_node_id)
+    node = graph.get_node(context_menu_node_id)
 
     if node is None:
         return
@@ -360,7 +360,7 @@ def rename():
     result = simpledialog.askstring(
         "Rename label",
         "Enter new label:",
-        initialvalue=node.label(),
+        initialvalue=node.get_label(),
         parent=root,
     )
 
@@ -369,7 +369,7 @@ def rename():
 
 
 def remove():
-    node = graph.node_by_id(context_menu_node_id)
+    node = graph.get_node(context_menu_node_id)
 
     if node is None:
         return
@@ -426,16 +426,16 @@ def on_mouse_enter(e: Event):
         canvas.itemconfig(item, fill=NODE_BG_COLOR_HOVER)
 
     node_id = get_node_id(item)
-    node = graph.node_by_id(node_id)
+    node = graph.get_node(node_id)
 
     if node:
         tooltip.set_head(f"Node #{node_id}")
 
-        text = f"Connections: {len(node.edges())}"
+        text = f"Connections: {len(node.get_edges())}"
 
-        if node.has_connections():
-            for n in node.neighbors():
-                text += "\n" + f"Connected to node #{n.id()}\n"
+        if node.is_single():
+            for n in graph.get_neighbors(node):
+                text += "\n" + f"Connected to node #{n.get_id()}\n"
 
         tooltip.set_content(text)
 
@@ -463,8 +463,8 @@ def on_mouse_leave(e: Event):
     tooltip.hide(e)
 
 
-canvas.tag_bind("graph", "<Enter>", on_mouse_enter)
-canvas.tag_bind("graph", "<Leave>", on_mouse_leave)
+canvas.tag_bind("node", "<Enter>", on_mouse_enter)
+canvas.tag_bind("node", "<Leave>", on_mouse_leave)
 
 
 # Focus Event
@@ -667,18 +667,19 @@ def on_mouse_release(e: Event):
             and target_id is not None
             and target_connector is not None
         ):
-            source = graph.node_by_id(edge_source_id)
-            dest = graph.node_by_id(target_id)
+            source = graph.get_node(edge_source_id)
+            dest = graph.get_node(target_id)
 
             if source is not None and dest is not None:
                 edge = Edge(source, dest, "left")
 
-                edge_connectors[str(edge.id())] = (
+                edge_connectors[str(edge.get_id())] = (
                     edge_source_connector,
                     target_connector,
                 )
 
-                graph.add_edges(edge)
+                graph.connect_nodes(source, dest)
+                # graph.add_edges(edge)
 
         canvas.coords(line_id, 0, 0, 0, 0)
         canvas.itemconfig(line_id, state="hidden")
