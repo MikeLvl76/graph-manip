@@ -33,7 +33,7 @@ class Tooltip:
     def set_content(self, text: str):
         self.__content.config(text=text, state="normal")
 
-    def show(self, e: Event, item: int):
+    def show(self, e: Event):
         offset = 5
 
         x = e.x_root + offset

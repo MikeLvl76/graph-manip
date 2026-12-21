@@ -1,17 +1,15 @@
-from pathlib import Path
 from random import randint
 from tkinter import (
-    Button,
     Canvas,
     Event,
     Menu,
-    PhotoImage,
     Tk,
     simpledialog,
 )
 
 from src.core.element import Edge, Node
 from src.core.graph import Graph, GraphEvent
+from src.gui.render.toolbar import render_toolbar
 from src.gui.tooltip import Tooltip
 
 CANVAS_BG_COLOR = "#000000"
@@ -22,7 +20,7 @@ NODE_BORDER_COLOR_SELECTED = "#1C7905"
 NODE_TEXT_COLOR = "#f0ebeb"
 NODE_TEXT_COLOR_HOVER = "#838282"
 
-NODE_WIDTH = 100
+NODE_WIDTH = 150
 NODE_HEIGHT = 50
 NODE_RADIUS = 30
 EDGE_CONNECTOR_RADIUS = 5
@@ -54,35 +52,14 @@ tooltip = Tooltip(root)
 # Toolbar
 
 
-def add_node():
-    graph.add_default_node()
-
-
-def remove_node():
-    graph.remove_last_node()
-
-
-def clear_graph():
-    graph.clear()
-
-
 operations = [
-    ("add", add_node),
-    ("remove", remove_node),
-    ("clear", clear_graph),
+    ("add", lambda: graph.add_default_node()),
+    ("remove", lambda: graph.remove_last_node()),
+    ("clear", lambda: graph.clear()),
 ]
 
-images: list[PhotoImage] = []
-
-for i, (name, command) in enumerate(operations):
-    image = PhotoImage(file=Path.cwd() / "assets" / "images" / f"{name}.png").subsample(
-        10, 10
-    )
-
-    images.append(image)
-
-    button = Button(canvas, image=image, command=command)
-    button.place(relx=0.05, rely=0.80 + i * 0.05)
+## Need to assign value to persist images
+images = render_toolbar(canvas, operations)
 
 
 # Widget state handlers
@@ -286,7 +263,7 @@ def render_edge(edge: Edge):
     dest_id = edge.get_dest().get_id()
 
     source_connector, dest_connector = edge_connectors.get(
-        str(edge.get_id()),
+        edge.get_id(),
         (0, 0),
     )
 
@@ -439,7 +416,7 @@ def on_mouse_enter(e: Event):
 
         tooltip.set_content(text)
 
-    tooltip.show(e, item)
+    tooltip.show(e)
 
 
 def on_mouse_leave(e: Event):
