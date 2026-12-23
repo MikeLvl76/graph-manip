@@ -3,7 +3,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Literal
 
-from src.core.element import Edge, Node
+from src.core.edge import Edge
+from src.core.element import Element
+from src.core.node import Node
 
 type GraphEvent = Literal[
     "node_added", "node_updated", "node_removed", "edge_added", "cleared"
@@ -57,13 +59,15 @@ class Graph:
             prev = targets[i - 1] if i < len(targets) - 1 else targets[0]
             curr = targets[i]
 
-            already_connected = any(e for e in prev.get_edges() if e.contains(curr))
+            already_connected = any(e for e in prev.get_elements() if e.contains(curr))
 
             if already_connected:
                 continue
 
-            prev.add_edge(Edge(prev, curr, "left"))
-            curr.add_edge(Edge(prev, curr, "left"))
+            edge = Edge(prev, curr, "left")
+
+            prev.add_element(edge)
+            curr.add_element(edge)
 
             successfully_connected += 1
 
@@ -80,12 +84,18 @@ class Graph:
         node.set_label(label)
         self.__notify("node_updated")
 
+    def isolate_node(self, node: Node):
+        for edge in node.get_elements():
+            edge.remove_element(node)
+
+        node.clear_elements()
+
     def remove_last_node(self) -> None:
         if len(self.__nodes) == 0:
             return
 
         removed = self.__nodes.pop()
-        removed.isolate()
+        self.isolate_node(removed)
         self.__notify("node_removed")
 
     def remove_nodes(self, *nodes: Node) -> None:
@@ -93,32 +103,35 @@ class Graph:
             if node not in self.__nodes:
                 continue
 
-            node.isolate()
+            self.isolate_node(node)
+            for edge in node.get_elements():
+                edge.remove_element(node)
+
             self.__nodes.remove(node)
         self.__notify("node_removed")
 
-    def get_edges(self) -> list[Edge]:
-        edges: list[Edge] = []
+    def get_edges(self) -> list[Element]:
+        edges: list[Element] = []
 
         for n in self.__nodes:
-            edges.extend(n.get_edges())
+            edges.extend(n.get_elements())
 
         return edges
 
     def has_edge_between(self, n1: Node, n2: Node) -> bool:
-        return any(e for e in n1.get_edges() if e.contains(n2))
+        return any(e for e in n1.get_elements() if e.contains(n2))
 
-    def get_edge_between(self, n1: Node, n2: Node) -> Edge | None:
-        return next((e for e in n1.get_edges() if e.contains(n2)), None)
+    def get_edge_between(self, n1: Node, n2: Node) -> Element | None:
+        return next((e for e in n1.get_elements() if e.contains(n2)), None)
 
-    def get_neighbors(self, node: Node) -> list[Node]:
-        neighbors: list[Node] = []
+    def get_neighbors(self, node: Element) -> list[Element]:
+        neighbors: list[Element] = []
 
         if node.is_single():
             return neighbors
 
-        for edge in node.get_edges():
-            opposite = edge.get_opposite_of(node)
+        for edge in node.get_elements():
+            opposite = edge.get_next_element(node)
 
             if opposite:
                 neighbors.append(opposite)
@@ -131,6 +144,6 @@ class Graph:
 
     def __str__(self) -> str:
         node_count = f"{len(self.__nodes)} nodes"
-        edge_count = f"{len([e for n in self.__nodes for e in n.get_edges()])} edges"
+        edge_count = f"{len([e for n in self.__nodes for e in n.get_elements()])} edges"
 
         return f"{node_count}\n{edge_count}"

@@ -7,7 +7,8 @@ from tkinter import (
     simpledialog,
 )
 
-from src.core.element import Edge, Node
+from src.core.edge import Edge
+from src.core.element import Element
 from src.core.graph import Graph, GraphEvent
 from src.gui.render.toolbar import render_toolbar
 from src.gui.tooltip import Tooltip
@@ -146,8 +147,14 @@ def get_connector_index(item: int) -> int | None:
 
 def update_connected_edges(node_id: str):
     for edge in graph.get_edges():
-        source_id = edge.get_source().get_id()
-        dest_id = edge.get_dest().get_id()
+        nodes = edge.get_elements()
+
+        if len(nodes) < 2:
+            continue
+
+        n1, n2 = nodes
+        source_id = n1.get_id()
+        dest_id = n2.get_id()
 
         if node_id not in (source_id, dest_id):
             continue
@@ -172,7 +179,7 @@ def update_connected_edges(node_id: str):
 # Rendering Graph
 
 
-def render_node(node: Node):
+def render_node(node: Element):
     node_id = node.get_id()
     node_tag = f"node_id_{node_id}"
 
@@ -229,10 +236,12 @@ def render_node(node: Node):
         splinesteps=128,
     )
 
+    label = node.get_label()
+
     canvas.create_text(
         x0 + width / 2,
         y0 + height / 2,
-        text=node.get_label(),
+        text=label if label is not None else "",
         fill=NODE_TEXT_COLOR,
         tags=("graph", "node", node_tag, "node-label"),
     )
@@ -258,9 +267,15 @@ def render_node(node: Node):
     )
 
 
-def render_edge(edge: Edge):
-    source_id = edge.get_source().get_id()
-    dest_id = edge.get_dest().get_id()
+def render_edge(edge: Element):
+    nodes = edge.get_elements()
+
+    if len(nodes) < 2:
+        return
+
+    n1, n2 = nodes
+    source_id = n1.get_id()
+    dest_id = n2.get_id()
 
     source_connector, dest_connector = edge_connectors.get(
         edge.get_id(),
@@ -357,7 +372,6 @@ def remove():
 context_menu = Menu(canvas, tearoff=0)
 context_menu.add_command(label="Copy", command=copy)
 context_menu.add_command(label="Rename", command=rename)
-context_menu.add_separator()
 context_menu.add_command(label="Remove", command=remove)
 
 
@@ -408,7 +422,7 @@ def on_mouse_enter(e: Event):
     if node:
         tooltip.set_head(f"Node #{node_id}")
 
-        text = f"Connections: {len(node.get_edges())}"
+        text = f"Connections: {len(node.get_elements())}"
 
         if node.is_single():
             for n in graph.get_neighbors(node):
