@@ -1,91 +1,25 @@
-from typing import Literal
-
-from src.core.element import Element
-
-type EdgeDirection = Literal["left", "right"]
+from src.core.abstract.abstract_edge import AbstractEdge
 
 
-class Edge(Element):
-    __weight: float
-    __direction: EdgeDirection
-
+class Edge(AbstractEdge):
     def __init__(
         self,
-        n1: Element,
-        n2: Element,
-        direction: EdgeDirection,
+        source_id: str,
+        dest_id: str,
+        directed: bool = False,
         weight: float = 0,
     ) -> None:
         super().__init__()
-        if n1._identifier != "Node" or n2._identifier != "Node":
-            raise ValueError("elements identifier must be 'Node'")
+        self._source_id = source_id
+        self._dest_id = dest_id
+        self._directed = directed
+        self._weight = weight
 
-        self._elements.extend([n1, n2] if direction == "left" else [n2, n1])
-        self.__direction = direction
-        self.__weight = weight
-        self._identifier = "Edge"
-
-    def get_weight(self) -> float:
-        return self.__weight
-
-    def get_direction(self) -> EdgeDirection:
-        return self.__direction
-
-    def set_source(self, node: Element) -> None:
-        if len(self._elements) == 0:
-            self.add_element(node)
-            return
-
-        self._elements[0] = node
-
-    def set_dest(self, node: Element) -> None:
-        if len(self._elements) == 0:
-            self.add_element(node)
-            return
-
-        self._elements[1] = node
-
-    def set_weight(self, weight: float = 0.0) -> None:
-        self.__weight = weight
-
-    def set_direction(self, direction: EdgeDirection) -> None:
-        self.__direction = direction
-
-    def contains(self, element: Element | None) -> bool:
-        return (
-            element is not None
-            and element._identifier == "Node"
-            and element in self._elements
-        )
-
-    def add_element(self, element: Element) -> None:
-        if self.contains(element) or len(self._elements) > 2:
-            return
-
-        self._elements.append(element)
-
-    def get_next_element(self, element: Element) -> Element | None:
-        if not self.contains(element):
-            return None
-
-        if self._elements[0] == element:
-            return self._elements[1]
-
-        if self._elements[1] == element:
-            return self._elements[0]
-
-        return None
-
-    def remove_element(self, element: Element) -> None:
-        if not self.contains(element):
-            return
-
-        self._elements.clear()
+    def __hash__(self) -> int:
+        return hash(self._id)
 
     def __str__(self) -> str:
-        n1, n2 = self._elements
-        source = f"({n1._label})" if n1 else "None"
-        dest = f"({n2._label})" if n2 else "None"
-        direction = f"{'<<<' if self.__direction == 'left' else '>>>'}"
+        source = f"({self._source_id})"
+        dest = f"({self._dest_id})"
 
-        return f"({source}) ===== {direction} ===== ({dest})"
+        return f"[{source} ========== {dest}]"

@@ -8,8 +8,9 @@ from tkinter import (
 )
 
 from src.core.edge import Edge
-from src.core.element import Element
-from src.core.graph import Graph, GraphEvent
+from src.core.graph import Graph
+from src.core.graph_observer import GraphEvent
+from src.core.node import Node
 from src.gui.render.toolbar import render_toolbar
 from src.gui.tooltip import Tooltip
 
@@ -54,8 +55,8 @@ tooltip = Tooltip(root)
 
 
 operations = [
-    ("add", lambda: graph.add_default_node()),
-    ("remove", lambda: graph.remove_last_node()),
+    ("add", lambda: graph.add_node(Node("Default node"))),
+    ("remove", lambda: graph.remove_node(graph.get_last_node())),
     ("clear", lambda: graph.clear()),
 ]
 
@@ -147,14 +148,8 @@ def get_connector_index(item: int) -> int | None:
 
 def update_connected_edges(node_id: str):
     for edge in graph.get_edges():
-        nodes = edge.get_elements()
-
-        if len(nodes) < 2:
-            continue
-
-        n1, n2 = nodes
-        source_id = n1.get_id()
-        dest_id = n2.get_id()
+        source_id = edge.get_source_id()
+        dest_id = edge.get_dest_id()
 
         if node_id not in (source_id, dest_id):
             continue
@@ -179,7 +174,7 @@ def update_connected_edges(node_id: str):
 # Rendering Graph
 
 
-def render_node(node: Element):
+def render_node(node: Node):
     node_id = node.get_id()
     node_tag = f"node_id_{node_id}"
 
@@ -267,15 +262,9 @@ def render_node(node: Element):
     )
 
 
-def render_edge(edge: Element):
-    nodes = edge.get_elements()
-
-    if len(nodes) < 2:
-        return
-
-    n1, n2 = nodes
-    source_id = n1.get_id()
-    dest_id = n2.get_id()
+def render_edge(edge: Edge):
+    source_id = edge.get_source_id()
+    dest_id = edge.get_dest_id()
 
     source_connector, dest_connector = edge_connectors.get(
         edge.get_id(),
@@ -339,14 +328,14 @@ def copy():
     if node is None:
         return
 
-    copied = node.copy()
-    graph.add_nodes(copied)
+    copied = graph.copy_node(node)
+    graph.add_node(copied)
 
 
 def rename():
     node = graph.get_node(context_menu_node_id)
 
-    if node is None:
+    if not node:
         return
 
     result = simpledialog.askstring(
@@ -357,7 +346,7 @@ def rename():
     )
 
     if result:
-        graph.rename_node(node, result)
+        graph.rename_node(context_menu_node_id, result)
 
 
 def remove():
@@ -366,7 +355,7 @@ def remove():
     if node is None:
         return
 
-    graph.remove_nodes(node)
+    graph.remove_node(node)
 
 
 context_menu = Menu(canvas, tearoff=0)
@@ -422,11 +411,11 @@ def on_mouse_enter(e: Event):
     if node:
         tooltip.set_head(f"Node #{node_id}")
 
-        text = f"Connections: {len(node.get_elements())}"
+        text = f"Connections: {len(node.get_edges_id())}\n"
 
-        if node.is_single():
-            for n in graph.get_neighbors(node):
-                text += "\n" + f"Connected to node #{n.get_id()}\n"
+        if len(node.get_edges_id()) > 0:
+            for neighbor in graph.get_neighbors(node):
+                text += f"Connected to node #{neighbor.get_id()}\n"
 
         tooltip.set_content(text)
 
@@ -662,15 +651,15 @@ def on_mouse_release(e: Event):
             dest = graph.get_node(target_id)
 
             if source is not None and dest is not None:
-                edge = Edge(source, dest, "left")
+                edge = graph.connect_nodes(source, dest)
 
-                edge_connectors[str(edge.get_id())] = (
-                    edge_source_connector,
-                    target_connector,
-                )
+                if edge:
+                    edge_connectors[str(edge.get_id())] = (
+                        edge_source_connector,
+                        target_connector,
+                    )
 
-                graph.connect_nodes(source, dest)
-                # graph.add_edges(edge)
+                    graph.add_edge(edge)
 
         canvas.coords(line_id, 0, 0, 0, 0)
         canvas.itemconfig(line_id, state="hidden")

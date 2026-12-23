@@ -1,149 +1,158 @@
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Literal
-
 from src.core.edge import Edge
-from src.core.element import Element
+from src.core.graph_observer import GraphObserver
 from src.core.node import Node
 
-type GraphEvent = Literal[
-    "node_added", "node_updated", "node_removed", "edge_added", "cleared"
-]
-type GraphObserver = Callable[[GraphEvent], None]
 
-
-class Graph:
-    __nodes: list[Node]
-    __observers: set[GraphObserver]
+class Graph(GraphObserver):
+    __nodes: set[Node]
+    __edges: set[Edge]
 
     def __init__(self) -> None:
-        self.__nodes = []
-        self.__observers = set()
+        super().__init__()
+        self.__nodes = set()
+        self.__edges = set()
+        self._observers = set()
 
-    def add_observer(self, observer: GraphObserver):
-        self.__observers.add(observer)
-
-    def remove_observer(self, observer: GraphObserver):
-        self.__observers.discard(observer)
-
-    def __notify(self, event: GraphEvent):
-        for observer in tuple(self.__observers):
-            observer(event)
+    def get_node_index(self, node: Node) -> int | None:
+        return list(self.__nodes).index(node)
 
     def get_node(self, id: str | None) -> Node | None:
         return next((n for n in self.__nodes if n.get_id() == id), None)
 
-    def get_nodes(self) -> list[Node]:
+    def get_nodes(self) -> set[Node]:
         return self.__nodes
 
-    def add_default_node(self):
-        self.__nodes.append(Node(f"Node #{len(self.__nodes)}"))
-        self.__notify("node_added")
+    def get_edge_index(self, edge: Edge) -> int | None:
+        return list(self.__edges).index(edge)
 
-    def add_nodes(self, *nodes: Node):
-        self.__nodes.extend(nodes)
-        self.__notify("node_added")
+    def get_edge(self, id: str | None) -> Edge | None:
+        return next((e for e in self.__edges if e.get_id() == id), None)
 
-    # Example: n1, n2, n3
-    # n1 connects to n2
-    # n2 connects to n3
-    # n3 connects to n1
-    def connect_nodes(self, *targets: Node) -> bool:
-        # Must at least have 2 nodes
-        if len(targets) < 2:
-            return False
+    def get_edges(self) -> set[Edge]:
+        return self.__edges
 
-        successfully_connected = 0
-        for i in range(1, len(targets)):
-            prev = targets[i - 1] if i < len(targets) - 1 else targets[0]
-            curr = targets[i]
+    def add_node(self, node: Node) -> None:
+        self.__nodes.add(node)
+        self._notify("node_added")
 
-            already_connected = any(e for e in prev.get_elements() if e.contains(curr))
+    def add_edge(self, edge: Edge) -> None:
+        self.__edges.add(edge)
+        self._notify("edge_added")
 
-            if already_connected:
-                continue
+    def has_edge_between(self, source: Node, dest: Node) -> bool:
+        return any(
+            e
+            for e in self.__edges
+            if e.contains(source.get_id()) and e.contains(dest.get_id())
+        )
 
-            edge = Edge(prev, curr, "left")
+    def connect_nodes(self, source: Node, dest: Node) -> Edge | None:
+        if (
+            source == dest
+            or not source
+            or not dest
+            or self.has_edge_between(source, dest)
+        ):
+            return
 
-            prev.add_element(edge)
-            curr.add_element(edge)
+        edge = Edge(source.get_id(), dest.get_id())
 
-            successfully_connected += 1
+        source.add_edges(edge.get_id())
+        dest.add_edges(edge.get_id())
 
-        if successfully_connected == 0:
-            return False
+        self._notify("edge_added")
+        return edge
 
-        self.__notify("edge_added")
-        return True
+    def remove_node(self, node: Node | None) -> None:
+        if not node or node not in self.__nodes:
+            return
 
-    def rename_node(self, node: Node, label: str) -> None:
-        if not node or node not in self.__nodes or not label:
+        edges = list(node.get_edges_id())[:]
+        for id in edges:
+            node.remove_edge(id)
+
+        self.__nodes.remove(node)
+        self._notify("node_removed")
+
+    def remove_edge(self, edge: Edge | None) -> None:
+        if not edge or edge not in self.__edges:
+            return
+
+        source = self.get_node(edge.get_source_id())
+        dest = self.get_node(edge.get_dest_id())
+
+        if not source or not dest:
+            return
+
+        source.remove_edge(edge.get_id())
+        dest.remove_edge(edge.get_id())
+
+        self.__edges.remove(edge)
+        self._notify("edge_removed")
+
+    def get_first_node(self) -> Node | None:
+        return next(iter(self.__nodes))
+
+    def get_last_node(self) -> Node | None:
+        return list(self.__nodes)[-1]
+
+    def rename_node(self, id: str | None, label: str) -> None:
+        node = self.get_node(id)
+        if not node:
             return
 
         node.set_label(label)
-        self.__notify("node_updated")
+        self._notify("node_updated")
 
-    def isolate_node(self, node: Node):
-        for edge in node.get_elements():
-            edge.remove_element(node)
+    def get_neighbors(self, node: Node) -> set[Node]:
+        neighbors: set[Node] = set()
 
-        node.clear_elements()
-
-    def remove_last_node(self) -> None:
-        if len(self.__nodes) == 0:
-            return
-
-        removed = self.__nodes.pop()
-        self.isolate_node(removed)
-        self.__notify("node_removed")
-
-    def remove_nodes(self, *nodes: Node) -> None:
-        for node in nodes:
-            if node not in self.__nodes:
-                continue
-
-            self.isolate_node(node)
-            for edge in node.get_elements():
-                edge.remove_element(node)
-
-            self.__nodes.remove(node)
-        self.__notify("node_removed")
-
-    def get_edges(self) -> list[Element]:
-        edges: list[Element] = []
-
-        for n in self.__nodes:
-            edges.extend(n.get_elements())
-
-        return edges
-
-    def has_edge_between(self, n1: Node, n2: Node) -> bool:
-        return any(e for e in n1.get_elements() if e.contains(n2))
-
-    def get_edge_between(self, n1: Node, n2: Node) -> Element | None:
-        return next((e for e in n1.get_elements() if e.contains(n2)), None)
-
-    def get_neighbors(self, node: Element) -> list[Element]:
-        neighbors: list[Element] = []
-
-        if node.is_single():
-            return neighbors
-
-        for edge in node.get_elements():
-            opposite = edge.get_next_element(node)
-
-            if opposite:
-                neighbors.append(opposite)
+        for edge in self.__edges:
+            if edge.contains(node.get_id()):
+                opposite = edge.get_opposite(node.get_id())
+                if opposite is not None:
+                    found = self.get_node(opposite)
+                    if found is not None:
+                        neighbors.add(found)
 
         return neighbors
 
-    def clear(self):
+    def copy_node(self, node: Node) -> Node:
+        new = Node(node.get_label(), node.get_value())
+
+        ids: list[str] = []
+
+        for id in node.get_edges_id():
+            edge = self.get_edge(id)
+
+            if not edge:
+                continue
+
+            if edge.get_source_id() == node.get_id():
+                new_edge = Edge(new.get_id(), edge.get_dest_id())
+                self.add_edge(new_edge)
+                ids.append(new_edge.get_id())
+
+            elif edge.get_dest_id() == node.get_id():
+                new_edge = Edge(edge.get_source_id(), new.get_id())
+                self.add_edge(new_edge)
+                ids.append(new_edge.get_id())
+
+        new.add_edges(*ids)
+        self._notify("node_added")
+
+        return new
+
+    def clear(self) -> None:
         self.__nodes.clear()
-        self.__notify("cleared")
+        self.__edges.clear()
+
+        self._notify("cleared")
 
     def __str__(self) -> str:
-        node_count = f"{len(self.__nodes)} nodes"
-        edge_count = f"{len([e for n in self.__nodes for e in n.get_elements()])} edges"
+        node_count = f"{len(self.__nodes)}"
+        edge_count = f"{len(self.__edges)}"
 
-        return f"{node_count}\n{edge_count}"
+        return f"Graph[nodes={node_count}, edges={edge_count}]"
