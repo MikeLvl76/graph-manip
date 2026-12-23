@@ -678,29 +678,28 @@ canvas.bind("<ButtonRelease-1>", on_mouse_release)
 
 
 def draw_background():
-    n = 100
-    start_x0, start_y0, start_x1, start_y1 = 0, 5, 5, 10
-    gap = 15
+    spacing = 15
+    major_spacing = 9
 
-    for i in range(n):
-        for j in range(n):
-            if i % 9 != 0 and j % 9 != 0:
-                continue
+    width = SCREEN_WIDTH
+    height = SCREEN_HEIGHT
 
-            x0 = start_x0 + i * gap
-            y0 = start_y0 + j * gap
+    start_x = int((width % spacing) / 2)
+    start_y = int((height % spacing) / 2)
 
-            x1 = start_x1 + i * gap
-            y1 = start_y1 + j * gap
+    for i, x in enumerate(range(start_x, width + spacing * 2, spacing)):
+        for j, y in enumerate(range(start_y, height + spacing * 2, spacing)):
+            is_major = i % major_spacing == 0 or j % major_spacing == 0
+
+            radius = 3 if is_major else 2
 
             canvas.create_oval(
-                x0,
-                y0,
-                x1,
-                y1,
-                fill="#8b8888",
-                width=2,
-                tags=("background", f"point_{i}{j}"),
+                x - radius,
+                y - radius,
+                x + radius,
+                y + radius,
+                fill="#4B4949" if is_major else "#505050",
+                tags=("background", f"point_{i}_{j}"),
             )
 
 
