@@ -1,3 +1,4 @@
+import math
 from random import randint
 from tkinter import (
     Canvas,
@@ -71,6 +72,7 @@ context_menu_node_id: str | None = None
 
 node_positions: dict[str, tuple[float, float]] = {}
 edge_items: dict[str, int] = {}
+direction_items: dict[str, int] = {}
 
 dragged_node_tag: str | None = None
 last_mouse_position: tuple[int, int] | None = None
@@ -155,7 +157,7 @@ def update_connected_edges(node_id: str):
             continue
 
         source_connector, dest_connector = edge_connectors.get(
-            str(edge.get_id()),
+            edge.get_id(),
             (0, 0),
         )
 
@@ -165,13 +167,50 @@ def update_connected_edges(node_id: str):
         if source is None or dest is None:
             continue
 
-        item = edge_items.get(str(edge.get_id()))
+        item = edge_items.get(edge.get_id())
 
         if item is not None:
             canvas.coords(item, *source, *dest)
 
+        triangle = direction_items.get(edge.get_id())
+
+        if triangle is not None:
+            a, b, c = compute_triangle_position(*source, *dest)
+            canvas.coords(triangle, *a, *b, *c)
+
 
 # Rendering Graph
+
+
+def compute_triangle_position(
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+    size: float = 18,
+) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]]:
+    mid_x = (x1 + x2) / 2
+    mid_y = (y1 + y2) / 2
+
+    angle = math.atan2(y2 - y1, x2 - x1)
+
+    perp_x = math.cos(angle + math.pi / 2)
+    perp_y = math.sin(angle + math.pi / 2)
+
+    return (
+        (
+            mid_x + math.cos(angle) * size,
+            mid_y + math.sin(angle) * size,
+        ),
+        (
+            mid_x - math.cos(angle) * size / 2 + perp_x * size / 2,
+            mid_y - math.sin(angle) * size / 2 + perp_y * size / 2,
+        ),
+        (
+            mid_x - math.cos(angle) * size / 2 - perp_x * size / 2,
+            mid_y - math.sin(angle) * size / 2 - perp_y * size / 2,
+        ),
+    )
 
 
 def render_node(node: Node):
@@ -285,18 +324,29 @@ def render_edge(edge: Edge):
         tags=("graph", "edge", f"edge_id_{edge.get_id()}"),
     )
 
-    edge_items[str(edge.get_id())] = item
+    if edge.is_directed():
+        points = compute_triangle_position(*source, *dest)
+        triangle = canvas.create_polygon(
+            points,
+            fill="#3E5196",
+            outline="#f3f0f0",
+            tags=("graph", "edge", f"edge_id_{edge.get_id()}", "direction"),
+        )
+        direction_items[edge.get_id()] = triangle
+
+    edge_items[edge.get_id()] = item
 
 
 def render(event: GraphEvent | None = None):
     canvas.delete("graph")
     edge_items.clear()
+    direction_items.clear()
 
     nodes = graph.get_nodes()
     edges = graph.get_edges()
 
     node_ids = {node.get_id() for node in nodes}
-    edge_ids = {str(edge.get_id()) for edge in edges}
+    edge_ids = {edge.get_id() for edge in edges}
 
     for node_id in list(node_positions):
         if node_id not in node_ids:
@@ -654,7 +704,7 @@ def on_mouse_release(e: Event):
                 edge = graph.connect_nodes(source, dest)
 
                 if edge:
-                    edge_connectors[str(edge.get_id())] = (
+                    edge_connectors[edge.get_id()] = (
                         edge_source_connector,
                         target_connector,
                     )

@@ -57,7 +57,7 @@ class Graph(GraphObserver):
         ):
             return
 
-        edge = Edge(source.get_id(), dest.get_id())
+        edge = Edge(source.get_id(), dest.get_id(), True)
 
         source.add_edges(edge.get_id())
         dest.add_edges(edge.get_id())
