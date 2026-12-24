@@ -3,7 +3,6 @@ from random import randint
 from tkinter import (
     Canvas,
     Event,
-    Menu,
     Tk,
     simpledialog,
 )
@@ -12,6 +11,7 @@ from src.core.edge import Edge
 from src.core.graph import Graph
 from src.core.graph_observer import GraphEvent
 from src.core.node import Node
+from src.gui.render.context_menu import render_menu
 from src.gui.render.toolbar import render_toolbar
 from src.gui.tooltip import Tooltip
 
@@ -69,6 +69,7 @@ images = render_toolbar(canvas, operations)
 
 focused_item: int | None = None
 context_menu_node_id: str | None = None
+context_menu_edge_id: str | None = None
 
 node_positions: dict[str, tuple[float, float]] = {}
 edge_items: dict[str, int] = {}
@@ -112,6 +113,24 @@ def get_node_id(item: int) -> str | None:
         return None
 
     return node_tag.removeprefix("node_id_")
+
+
+def get_edge_tag(item: int) -> str | None:
+    tags = canvas.gettags(item)
+
+    return next(
+        (tag for tag in tags if tag.startswith("edge_id_")),
+        None,
+    )
+
+
+def get_edge_id(item: int) -> str | None:
+    edge_tag = get_edge_tag(item)
+
+    if edge_tag is None:
+        return None
+
+    return edge_tag.removeprefix("edge_id_")
 
 
 def get_connector_position(item: int) -> tuple[float, float] | None:
@@ -372,7 +391,7 @@ graph.add_observer(render)
 # Context Menu
 
 
-def copy():
+def copy_node():
     node = graph.get_node(context_menu_node_id)
 
     if node is None:
@@ -382,7 +401,7 @@ def copy():
     graph.add_node(copied)
 
 
-def rename():
+def rename_node():
     node = graph.get_node(context_menu_node_id)
 
     if not node:
@@ -399,22 +418,16 @@ def rename():
         graph.rename_node(context_menu_node_id, result)
 
 
-def remove():
-    node = graph.get_node(context_menu_node_id)
-
-    if node is None:
-        return
-
-    graph.remove_node(node)
+def remove_node():
+    graph.remove_node(graph.get_node(context_menu_node_id))
 
 
-context_menu = Menu(canvas, tearoff=0)
-context_menu.add_command(label="Copy", command=copy)
-context_menu.add_command(label="Rename", command=rename)
-context_menu.add_command(label="Remove", command=remove)
+node_context_menu = render_menu(
+    canvas, ("Copy", copy_node), ("Rename", rename_node), ("Remove", remove_node)
+)
 
 
-def open_menu(e: Event):
+def open_node_menu(e: Event):
     global context_menu_node_id
 
     items = canvas.find_withtag("current")
@@ -428,11 +441,37 @@ def open_menu(e: Event):
     if context_menu_node_id is None:
         return
 
-    context_menu.tk_popup(e.x_root, e.y_root)
+    node_context_menu.tk_popup(e.x_root, e.y_root)
 
 
-canvas.tag_bind("graph", "<Button-3>", open_menu)
+canvas.tag_bind("graph", "<Button-3>", open_node_menu)
 
+
+def remove_edge():
+    graph.remove_edge(graph.get_edge(context_menu_edge_id))
+
+
+edge_context_menu = render_menu(canvas, ("Remove", remove_edge))
+
+
+def open_edge_menu(e: Event):
+    global context_menu_edge_id
+
+    items = canvas.find_withtag("current")
+    item = items[0] if items else None
+
+    if item is None:
+        return
+
+    context_menu_edge_id = get_edge_id(item)
+
+    if context_menu_edge_id is None:
+        return
+
+    edge_context_menu.tk_popup(e.x_root, e.y_root)
+
+
+canvas.tag_bind("edge", "<Button-3>", open_edge_menu)
 
 # Hover Events
 
