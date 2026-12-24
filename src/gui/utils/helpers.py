@@ -1,8 +1,50 @@
 import math
+from dataclasses import dataclass
+from enum import Enum
 from tkinter import Canvas
-from typing import Literal
+from typing import ClassVar, Literal
 
 from src.core.graph import Graph
+
+
+@dataclass
+class WidgetState:
+    line_id: int = -1
+    focused_item: int | None = None
+    context_menu_node_id: str | None = None
+    context_menu_edge_id: str | None = None
+
+    node_positions: ClassVar[dict[str, tuple[float, float]]] = {}
+    edge_items: ClassVar[dict[str, int]] = {}
+    direction_items: ClassVar[dict[str, int]] = {}
+
+    dragged_node_tag: str | None = None
+    last_mouse_position: tuple[int, int] | None = None
+
+    edge_connectors: ClassVar[dict[str, tuple[int, int]]] = {}
+    edge_source_connector: int | None = None
+    edge_source_id: str | None = None
+    is_focused_on_edge = False
+
+
+RenderStyle = Enum(
+    "RenderStyle",
+    [
+        ("CANVAS_BG_COLOR", "#000000"),
+        ("NODE_BG_COLOR", "#131313"),
+        ("NODE_BG_COLOR_HOVER", "#343435"),
+        ("NODE_BORDER_COLOR", "#e9e4e4"),
+        ("NODE_BORDER_COLOR_SELECTED", "#1C7905"),
+        ("NODE_TEXT_COLOR", "#f0ebeb"),
+        ("NODE_TEXT_COLOR_HOVER", "#838282"),
+        ("NODE_WIDTH", 150),
+        ("NODE_HEIGHT", 50),
+        ("NODE_RADIUS", 30),
+        ("EDGE_CONNECTOR_RADIUS", 5),
+        ("LINE_DRAWING_COLOR", "#1cd21c"),
+        ("EDGE_CONNECTOR_BG_COLOR", "#e8e7e7"),
+    ],
+)
 
 
 def get_element_identifiers(
