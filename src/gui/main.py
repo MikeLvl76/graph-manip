@@ -1,4 +1,3 @@
-import math
 from random import randint
 from tkinter import (
     Canvas,
@@ -11,9 +10,18 @@ from src.core.edge import Edge
 from src.core.graph import Graph
 from src.core.graph_observer import GraphEvent
 from src.core.node import Node
+from src.gui.events.node_hover import on_node_enter, on_node_leave
 from src.gui.render.context_menu import render_menu
 from src.gui.render.toolbar import render_toolbar
 from src.gui.tooltip import Tooltip
+from src.gui.utils.helpers import (
+    compute_triangle_position,
+    get_connector_index,
+    get_connector_position,
+    get_element_identifiers,
+    get_node_connector_position,
+    update_connected_edges,
+)
 
 CANVAS_BG_COLOR = "#000000"
 NODE_BG_COLOR = "#131313"
@@ -94,142 +102,7 @@ line_id = canvas.create_line(
 )
 
 
-# Utilities
-
-
-def get_node_tag(item: int) -> str | None:
-    tags = canvas.gettags(item)
-
-    return next(
-        (tag for tag in tags if tag.startswith("node_id_")),
-        None,
-    )
-
-
-def get_node_id(item: int) -> str | None:
-    node_tag = get_node_tag(item)
-
-    if node_tag is None:
-        return None
-
-    return node_tag.removeprefix("node_id_")
-
-
-def get_edge_tag(item: int) -> str | None:
-    tags = canvas.gettags(item)
-
-    return next(
-        (tag for tag in tags if tag.startswith("edge_id_")),
-        None,
-    )
-
-
-def get_edge_id(item: int) -> str | None:
-    edge_tag = get_edge_tag(item)
-
-    if edge_tag is None:
-        return None
-
-    return edge_tag.removeprefix("edge_id_")
-
-
-def get_connector_position(item: int) -> tuple[float, float] | None:
-    x0, y0, x1, y1 = canvas.bbox(item)
-
-    return ((x0 + x1) / 2, (y0 + y1) / 2)
-
-
-def get_node_connector_position(
-    node_id: str,
-    connector_index: int,
-) -> tuple[float, float] | None:
-    node_tag = f"node_id_{node_id}"
-    connector_tag = f"connector-{connector_index}"
-
-    for item in canvas.find_withtag(node_tag):
-        tags = canvas.gettags(item)
-
-        if "node-edge-connector" in tags and connector_tag in tags:
-            return get_connector_position(item)
-
-    return None
-
-
-def get_connector_index(item: int) -> int | None:
-
-    for tag in canvas.gettags(item):
-        if tag.startswith("connector-"):
-            try:
-                return int(tag.removeprefix("connector-"))
-            except ValueError:
-                return None
-
-    return None
-
-
-def update_connected_edges(node_id: str):
-    for edge in graph.get_edges():
-        source_id = edge.get_source_id()
-        dest_id = edge.get_dest_id()
-
-        if node_id not in (source_id, dest_id):
-            continue
-
-        source_connector, dest_connector = edge_connectors.get(
-            edge.get_id(),
-            (0, 0),
-        )
-
-        source = get_node_connector_position(source_id, source_connector)
-        dest = get_node_connector_position(dest_id, dest_connector)
-
-        if source is None or dest is None:
-            continue
-
-        item = edge_items.get(edge.get_id())
-
-        if item is not None:
-            canvas.coords(item, *source, *dest)
-
-        triangle = direction_items.get(edge.get_id())
-
-        if triangle is not None:
-            a, b, c = compute_triangle_position(*source, *dest)
-            canvas.coords(triangle, *a, *b, *c)
-
-
 # Rendering Graph
-
-
-def compute_triangle_position(
-    x1: float,
-    y1: float,
-    x2: float,
-    y2: float,
-    size: float = 18,
-) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]]:
-    mid_x = (x1 + x2) / 2
-    mid_y = (y1 + y2) / 2
-
-    angle = math.atan2(y2 - y1, x2 - x1)
-
-    perp_x = math.cos(angle + math.pi / 2)
-    perp_y = math.sin(angle + math.pi / 2)
-
-    return (
-        (
-            mid_x + math.cos(angle) * size,
-            mid_y + math.sin(angle) * size,
-        ),
-        (
-            mid_x - math.cos(angle) * size / 2 + perp_x * size / 2,
-            mid_y - math.sin(angle) * size / 2 + perp_y * size / 2,
-        ),
-        (
-            mid_x - math.cos(angle) * size / 2 - perp_x * size / 2,
-            mid_y - math.sin(angle) * size / 2 - perp_y * size / 2,
-        ),
-    )
 
 
 def render_node(node: Node):
@@ -329,8 +202,8 @@ def render_edge(edge: Edge):
         (0, 0),
     )
 
-    source = get_node_connector_position(source_id, source_connector)
-    dest = get_node_connector_position(dest_id, dest_connector)
+    source = get_node_connector_position(canvas, source_id, source_connector)
+    dest = get_node_connector_position(canvas, dest_id, dest_connector)
 
     if source is None or dest is None:
         return
@@ -436,9 +309,8 @@ def open_node_menu(e: Event):
     if item is None:
         return
 
-    context_menu_node_id = get_node_id(item)
-
-    if context_menu_node_id is None:
+    context_menu_node_id = get_element_identifiers(canvas, item, "node")[1]
+    if len(context_menu_node_id) == 0:
         return
 
     node_context_menu.tk_popup(e.x_root, e.y_root)
@@ -463,9 +335,8 @@ def open_edge_menu(e: Event):
     if item is None:
         return
 
-    context_menu_edge_id = get_edge_id(item)
-
-    if context_menu_edge_id is None:
+    context_menu_edge_id = get_element_identifiers(canvas, item, "edge")[1]
+    if len(context_menu_edge_id) == 0:
         return
 
     edge_context_menu.tk_popup(e.x_root, e.y_root)
@@ -474,71 +345,34 @@ def open_edge_menu(e: Event):
 canvas.tag_bind("edge", "<Button-3>", open_edge_menu)
 
 # Hover Events
-
-
-def on_mouse_enter(e: Event):
-    items = canvas.find_withtag("current")
-    item = items[0] if items else None
-
-    if item is None:
-        return
-
-    tags = canvas.gettags(item)
-
-    if "node-edge-connector" in tags:
-        canvas.itemconfig(item, fill=NODE_BORDER_COLOR_SELECTED)
-
-    elif "node-label" in tags:
-        canvas.itemconfig(item, fill=NODE_TEXT_COLOR_HOVER)
-
-    elif "node-container" in tags:
-        canvas.itemconfig(item, fill=NODE_BG_COLOR_HOVER)
-
-    node_id = get_node_id(item)
-    node = graph.get_node(node_id)
-
-    if node:
-        tooltip.set_head(f"Node #{node_id}")
-
-        text = f"Connections: {len(node.get_edges_id())}\n"
-
-        if len(node.get_edges_id()) > 0:
-            for neighbor in graph.get_neighbors(node):
-                text += f"Connected to node #{neighbor.get_id()}\n"
-
-        tooltip.set_content(text)
-
-    tooltip.show(e)
-
-
-def on_mouse_leave(e: Event):
-    items = canvas.find_withtag("current")
-    item = items[0] if items else None
-
-    if item is None:
-        return
-
-    tags = canvas.gettags(item)
-
-    if "node-edge-connector" in tags:
-        canvas.itemconfig(item, fill=EDGE_CONNECTOR_BG_COLOR)
-
-    elif "node-label" in tags:
-        canvas.itemconfig(item, fill=NODE_TEXT_COLOR)
-
-    elif "node-container" in tags:
-        canvas.itemconfig(item, fill=NODE_BG_COLOR)
-
-    tooltip.hide(e)
-
-
-canvas.tag_bind("node", "<Enter>", on_mouse_enter)
-canvas.tag_bind("node", "<Leave>", on_mouse_leave)
+canvas.tag_bind(
+    "node",
+    "<Enter>",
+    lambda e: on_node_enter(
+        e,
+        canvas,
+        tooltip,
+        graph,
+        ("node-edge-connector", NODE_BORDER_COLOR_SELECTED),
+        ("node-label", NODE_TEXT_COLOR_HOVER),
+        ("node-container", NODE_BG_COLOR_HOVER),
+    ),
+)
+canvas.tag_bind(
+    "node",
+    "<Leave>",
+    lambda e: on_node_leave(
+        e,
+        canvas,
+        tooltip,
+        ("node-edge-connector", EDGE_CONNECTOR_BG_COLOR),
+        ("node-label", NODE_TEXT_COLOR),
+        ("node-container", NODE_BG_COLOR),
+    ),
+)
 
 
 # Focus Event
-
-
 def focus(item: int | None):
     global focused_item
 
@@ -570,8 +404,6 @@ def focus(item: int | None):
 
 
 # Mouse Events
-
-
 def on_mouse_press(e: Event):
     global \
         dragged_node_tag, \
@@ -588,16 +420,16 @@ def on_mouse_press(e: Event):
         return
 
     tags = canvas.gettags(item)
-    node_tag = get_node_tag(item)
+    node_tag = get_element_identifiers(canvas, item, "node")[0]
 
-    if node_tag is None:
+    if len(node_tag) == 0:
         focus(None)
         return
 
     node_id = node_tag.removeprefix("node_id_")
 
     if "node-edge-connector" in tags:
-        position = get_connector_position(item)
+        position = get_connector_position(canvas, item)
 
         if position is None:
             return
@@ -608,7 +440,7 @@ def on_mouse_press(e: Event):
         last_mouse_position = None
 
         edge_source_id = node_id
-        edge_source_connector = get_connector_index(item)
+        edge_source_connector = get_connector_index(canvas, item)
 
         if edge_source_connector is None:
             edge_source_id = None
@@ -685,7 +517,9 @@ def on_mouse_motion(e: Event):
     x0, y0 = node_positions[node_id]
     node_positions[node_id] = (x0 + dx, y0 + dy)
 
-    update_connected_edges(node_id)
+    update_connected_edges(
+        canvas, graph, node_id, edge_connectors, edge_items, direction_items
+    )
 
     last_mouse_position = (e.x, e.y)
 
@@ -716,12 +550,12 @@ def on_mouse_release(e: Event):
             if "node-edge-connector" not in tags:
                 continue
 
-            candidate_id = get_node_id(item)
+            candidate_id = get_element_identifiers(canvas, item, "node")[1]
 
-            if candidate_id is None or candidate_id == edge_source_id:
+            if len(candidate_id) == 0 or candidate_id == edge_source_id:
                 continue
 
-            connector_index = get_connector_index(item)
+            connector_index = get_connector_index(canvas, item)
 
             if connector_index is None:
                 continue
