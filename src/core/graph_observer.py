@@ -2,6 +2,7 @@ from collections.abc import Callable
 from typing import Literal
 
 type GraphEvent = Literal[
+    "graph_extended",
     "node_added",
     "node_updated",
     "node_removed",

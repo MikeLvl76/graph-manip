@@ -30,7 +30,7 @@ def render_toolbar(
             command=command,
             name=f"{name}_btn",
         )
-        button.place(relx=0.05, rely=0.80 + i * 0.05)
+        button.place(relx=0.025, rely=0.70 + i * 0.05)
 
         images.append((button.winfo_id(), image, photo_image))
 

@@ -3,10 +3,13 @@ from tkinter import (
     Canvas,
     Event,
     Tk,
+    filedialog,
     simpledialog,
 )
 
 from src.core.graph import Graph
+from src.core.graph_reader import read_graph
+from src.core.graph_writer import write_graph
 from src.gui.events.edge_hover import on_edge_enter, on_edge_leave
 from src.gui.events.node_drag import (
     on_mouse_motion_node,
@@ -46,8 +49,42 @@ graph = Graph()
 tooltip = Tooltip(root)
 
 
+def import_file():
+    file = filedialog.askopenfile(
+        mode="r",
+        title="Upload graph file",
+        filetypes=[("Graph Text Document", "*.graph.txt")],
+    )
+
+    if not file:
+        return
+
+    g = read_graph(file.readlines())
+
+    if not g:
+        return
+
+    graph.extend(g)
+
+
+def save_as_file():
+    file = filedialog.asksaveasfile(
+        title="Save as",
+        defaultextension=".graph.txt",
+        filetypes=[("Graph Text Document", "*.graph.txt")],
+    )
+
+    if not file:
+        return
+
+    file.write(write_graph(graph))
+    file.close()
+
+
 # Toolbar
 operations = [
+    ("import", import_file),
+    ("save", save_as_file),
     ("add", lambda: graph.add_node()),
     ("remove", lambda: graph.remove_node(graph.get_last_node())),
     ("clear", lambda: graph.clear()),

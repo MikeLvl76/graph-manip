@@ -147,6 +147,14 @@ class Graph(GraphObserver):
 
         return new
 
+    def extend(self, g: Graph | None) -> None:
+        if not g or len(g.get_nodes()) == 0 or len(g.get_edges()) == 0:
+            return
+
+        self.__nodes.update(g.get_nodes())
+        self.__edges.update(g.get_edges())
+        self._notify("graph_extended")
+
     def clear(self) -> None:
         self.__nodes.clear()
         self.__edges.clear()
