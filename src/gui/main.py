@@ -4,6 +4,7 @@ from tkinter import (
     Event,
     Tk,
     filedialog,
+    messagebox,
     simpledialog,
 )
 
@@ -57,11 +58,23 @@ def import_file():
     )
 
     if not file:
+        messagebox.showerror(
+            parent=root,
+            title="Import error",
+            message="Could not import file",
+            icon="error",
+        )
         return
 
     g = read_graph(file.readlines())
 
     if not g:
+        messagebox.showerror(
+            parent=root,
+            title="Process error",
+            message="Could not create graph",
+            icon="error",
+        )
         return
 
     graph.extend(g)
@@ -75,6 +88,12 @@ def save_as_file():
     )
 
     if not file:
+        messagebox.showerror(
+            parent=root,
+            title="Save error",
+            message="Could not save file",
+            icon="error",
+        )
         return
 
     file.write(write_graph(graph))
