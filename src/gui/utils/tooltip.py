@@ -19,12 +19,12 @@ class Tooltip:
         frame = Frame(self.__popup, borderwidth=1, relief="solid")
         frame.pack(expand=True, fill="both")
 
-        self.__head = Label(frame, state="disabled")
+        self.__head = Label(frame, state="disabled", justify="center")
         self.__head.pack(padx=8, pady=4)
 
         Separator(frame).pack(side="top", fill="x", pady=2)
 
-        self.__content = Label(frame, state="disabled")
+        self.__content = Label(frame, state="disabled", justify="left")
         self.__content.pack(padx=8, pady=4)
 
     def set_head(self, text: str):

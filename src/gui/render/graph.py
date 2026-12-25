@@ -6,11 +6,11 @@ from src.core.graph import Graph
 from src.core.graph_observer import GraphEvent
 from src.core.node import Node
 from src.gui.utils.helpers import (
-    RenderStyle,
-    WidgetState,
     compute_triangle_position,
     get_node_connector_position,
 )
+from src.gui.utils.state import WidgetState
+from src.gui.utils.style import RenderStyle
 
 
 def render_node(

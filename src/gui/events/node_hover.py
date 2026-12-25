@@ -1,8 +1,8 @@
 from tkinter import Canvas, Event
 
 from src.core.graph import Graph
-from src.gui.tooltip import Tooltip
 from src.gui.utils.helpers import get_element_identifiers
+from src.gui.utils.tooltip import Tooltip
 
 
 def on_node_enter(

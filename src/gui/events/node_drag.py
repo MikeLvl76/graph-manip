@@ -3,13 +3,13 @@ from tkinter import Canvas, Event
 from src.core.graph import Graph
 from src.gui.events.node_focus import set_node_focus
 from src.gui.utils.helpers import (
-    RenderStyle,
-    WidgetState,
     get_connector_index,
     get_connector_position,
     get_element_identifiers,
     update_connected_edges,
 )
+from src.gui.utils.state import WidgetState
+from src.gui.utils.style import RenderStyle
 
 
 def on_mouse_press_node(

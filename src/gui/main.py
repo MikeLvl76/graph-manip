@@ -6,6 +6,7 @@ from tkinter import (
 )
 
 from src.core.graph import Graph
+from src.gui.events.edge_hover import on_edge_enter, on_edge_leave
 from src.gui.events.node_drag import (
     on_mouse_motion_node,
     on_mouse_press_node,
@@ -16,12 +17,12 @@ from src.gui.render.background import render_background
 from src.gui.render.context_menu import render_menu
 from src.gui.render.graph import render_graph
 from src.gui.render.toolbar import render_toolbar
-from src.gui.tooltip import Tooltip
 from src.gui.utils.helpers import (
-    RenderStyle,
-    WidgetState,
     get_element_identifiers,
 )
+from src.gui.utils.state import WidgetState
+from src.gui.utils.style import RenderStyle
+from src.gui.utils.tooltip import Tooltip
 
 root = Tk()
 SCREEN_WIDTH = int(root.winfo_screenwidth() * 0.8)
@@ -199,6 +200,32 @@ canvas.bind(
 canvas.bind(
     "<ButtonRelease-1>",
     lambda e: on_mouse_release_node(e, canvas, widget_state, graph),
+)
+
+# Edge hover event
+canvas.tag_bind(
+    "edge",
+    "<Enter>",
+    lambda e: on_edge_enter(
+        e,
+        canvas,
+        tooltip,
+        graph,
+        ("edge", RenderStyle.EDGE_BG_COLOR_HOVER.value),
+        ("direction", RenderStyle.DIRECTION_BG_COLOR_HOVER.value),
+    ),
+)
+
+canvas.tag_bind(
+    "edge",
+    "<Leave>",
+    lambda e: on_edge_leave(
+        e,
+        canvas,
+        tooltip,
+        ("edge", RenderStyle.EDGE_BG_COLOR_HOVER.value),
+        ("direction", RenderStyle.DIRECTION_BG_COLOR_HOVER.value),
+    ),
 )
 
 
