@@ -1,3 +1,4 @@
+import platform
 from tkinter import (
     Canvas,
     Event,
@@ -250,10 +251,12 @@ def on_zoom(e: Event) -> None:
 
 
 # Windows/macOS
-canvas.bind("<MouseWheel>", on_zoom)
+if platform.system() in ("Windows", "Darwin"):
+    canvas.bind("<MouseWheel>", on_zoom)
 # Linux
-canvas.bind("<Button-4>", on_zoom)
-canvas.bind("<Button-5>", on_zoom)
+elif platform.system() == "Linux":
+    canvas.bind("<Button-4>", on_zoom)
+    canvas.bind("<Button-5>", on_zoom)
 
 
 # render_background(canvas, (SCREEN_WIDTH, SCREEN_HEIGHT))
