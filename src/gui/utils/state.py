@@ -4,6 +4,7 @@ from typing import ClassVar
 
 @dataclass
 class WidgetState:
+    zoom_factor: float = 1.0
     line_id: int = -1
     focused_item: int | None = None
     context_menu_node_id: str | None = None

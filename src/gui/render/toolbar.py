@@ -1,21 +1,37 @@
 from collections.abc import Callable
 from pathlib import Path
-from tkinter import Button, Canvas, PhotoImage
+from tkinter import Button, Canvas
+
+from PIL import Image, ImageTk
 
 
 def render_toolbar(
-    canvas: Canvas, operations: list[tuple[str, Callable[..., None]]]
-) -> list[PhotoImage]:
-    images: list[PhotoImage] = []
+    canvas: Canvas,
+    operations: list[tuple[str, Callable[..., None]]],
+) -> list[tuple[int, Image.Image, ImageTk.PhotoImage]]:
+    images: list[tuple[int, Image.Image, ImageTk.PhotoImage]] = []
 
     for i, (name, command) in enumerate(operations):
-        image = PhotoImage(
-            file=Path.cwd() / "assets" / "images" / f"{name}.png"
-        ).subsample(10, 10)
+        path = Path.cwd() / "assets" / "images" / f"{name}.png"
 
-        images.append(image)
+        with Image.open(path) as image:
+            width, height = image.size
 
-        button = Button(canvas, image=image, command=command, name=f"{name}_btn")
+            image = image.resize(
+                (max(1, width // 10), max(1, height // 10)),
+                Image.Resampling.LANCZOS,
+            )
+
+            photo_image = ImageTk.PhotoImage(image)
+
+        button = Button(
+            canvas,
+            image=photo_image,
+            command=command,
+            name=f"{name}_btn",
+        )
         button.place(relx=0.05, rely=0.80 + i * 0.05)
+
+        images.append((button.winfo_id(), image, photo_image))
 
     return images

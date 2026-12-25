@@ -13,7 +13,6 @@ from src.gui.events.node_drag import (
     on_mouse_release_node,
 )
 from src.gui.events.node_hover import on_node_enter, on_node_leave
-from src.gui.render.background import render_background
 from src.gui.render.context_menu import render_menu
 from src.gui.render.graph import render_graph
 from src.gui.render.toolbar import render_toolbar
@@ -229,7 +228,35 @@ canvas.tag_bind(
 )
 
 
-render_background(canvas, (SCREEN_WIDTH, SCREEN_HEIGHT))
+def on_zoom(e: Event) -> None:
+    if e.num == 4 or e.delta > 0:
+        factor = 1.01
+    elif e.num == 5 or e.delta < 0:
+        factor = 1 / 1.01
+    else:
+        return
+
+    prev = widget_state.zoom_factor
+    curr = max(0.5, min(2.0, prev * factor))
+
+    if curr == prev:
+        return
+
+    scale = curr / prev
+    widget_state.zoom_factor = prev
+
+    x, y = canvas.canvasx(float(e.x)), canvas.canvasy(float(e.y))
+    canvas.scale("all", x, y, scale, scale)
+
+
+# Windows/macOS
+canvas.bind("<MouseWheel>", on_zoom)
+# Linux
+canvas.bind("<Button-4>", on_zoom)
+canvas.bind("<Button-5>", on_zoom)
+
+
+# render_background(canvas, (SCREEN_WIDTH, SCREEN_HEIGHT))
 render_graph(
     canvas,
     (SCREEN_WIDTH, SCREEN_HEIGHT),
