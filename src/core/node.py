@@ -16,4 +16,4 @@ class Node(AbstractNode):
         return hash(self._id)
 
     def __str__(self) -> str:
-        return f"Node[id={self._id}, name={self._label}, connections={0}]"
+        return f"Node[id={self._id}, name={self._label}, connections={len(self._edges_id)}]"
