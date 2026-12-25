@@ -1,4 +1,3 @@
-from random import randint
 from tkinter import (
     Canvas,
     Event,
@@ -6,25 +5,22 @@ from tkinter import (
     simpledialog,
 )
 
-from src.core.edge import Edge
 from src.core.graph import Graph
-from src.core.graph_observer import GraphEvent
-from src.core.node import Node
 from src.gui.events.node_drag import (
     on_mouse_motion_node,
     on_mouse_press_node,
     on_mouse_release_node,
 )
 from src.gui.events.node_hover import on_node_enter, on_node_leave
+from src.gui.render.background import render_background
 from src.gui.render.context_menu import render_menu
+from src.gui.render.graph import render_graph
 from src.gui.render.toolbar import render_toolbar
 from src.gui.tooltip import Tooltip
 from src.gui.utils.helpers import (
     RenderStyle,
     WidgetState,
-    compute_triangle_position,
     get_element_identifiers,
-    get_node_connector_position,
 )
 
 root = Tk()
@@ -51,12 +47,12 @@ tooltip = Tooltip(root)
 
 # Toolbar
 operations = [
-    ("add", lambda: graph.add_node(Node("Default node"))),
+    ("add", lambda: graph.add_node()),
     ("remove", lambda: graph.remove_node(graph.get_last_node())),
     ("clear", lambda: graph.clear()),
 ]
 
-## Need to assign value to make images persist
+## Persist images
 images = render_toolbar(canvas, operations)
 
 
@@ -73,166 +69,15 @@ widget_state.line_id = canvas.create_line(
 )
 
 
-# Rendering Graph
-def render_node(node: Node):
-    node_id = node.get_id()
-    node_tag = f"node_id_{node_id}"
-
-    if node_id not in widget_state.node_positions:
-        max_x = max(50, SCREEN_WIDTH - RenderStyle.NODE_WIDTH.value - 50)
-        max_y = max(50, SCREEN_HEIGHT - RenderStyle.NODE_HEIGHT.value - 50)
-
-        widget_state.node_positions[node_id] = (
-            randint(50, max_x),
-            randint(50, max_y),
-        )
-
-    x0, y0 = widget_state.node_positions[node_id]
-
-    width = RenderStyle.NODE_WIDTH.value
-    height = RenderStyle.NODE_HEIGHT.value
-    radius = RenderStyle.NODE_RADIUS.value
-
-    points = [
-        x0,
-        y0,
-        x0 + radius,
-        y0,
-        x0 + (width - radius),
-        y0,
-        x0 + width,
-        y0,
-        x0 + width,
-        y0 + radius,
-        x0 + width,
-        y0 + (height - radius),
-        x0 + width,
-        y0 + height,
-        x0 + (width - radius),
-        y0 + height,
-        x0 + radius,
-        y0 + height,
-        x0,
-        y0 + height,
-        x0,
-        y0 + (height - radius),
-        x0,
-        y0 + radius,
-        x0,
-        y0,
-    ]
-
-    canvas.create_polygon(
-        points,
-        outline=RenderStyle.NODE_BORDER_COLOR.value,
-        fill=RenderStyle.NODE_BG_COLOR.value,
-        tags=("graph", "node", node_tag, "node-container"),
-        smooth=True,
-        splinesteps=128,
+# Observe graph renderer
+graph.add_observer(
+    lambda e: render_graph(
+        canvas, (SCREEN_WIDTH, SCREEN_HEIGHT), widget_state, graph, RenderStyle, e
     )
-
-    label = node.get_label()
-
-    canvas.create_text(
-        x0 + width / 2,
-        y0 + height / 2,
-        text=label if label is not None else "",
-        fill=RenderStyle.NODE_TEXT_COLOR.value,
-        tags=("graph", "node", node_tag, "node-label"),
-    )
-
-    canvas.create_oval(
-        x0 + width / 2 - RenderStyle.EDGE_CONNECTOR_RADIUS.value,
-        y0 - RenderStyle.EDGE_CONNECTOR_RADIUS.value,
-        x0 + width / 2 + RenderStyle.EDGE_CONNECTOR_RADIUS.value,
-        y0 + RenderStyle.EDGE_CONNECTOR_RADIUS.value,
-        fill=RenderStyle.EDGE_CONNECTOR_BG_COLOR.value,
-        outline="#000000",
-        tags=("graph", node_tag, "node-edge-connector", "connector-0"),
-    )
-
-    canvas.create_oval(
-        x0 + width / 2 - RenderStyle.EDGE_CONNECTOR_RADIUS.value,
-        y0 + height - RenderStyle.EDGE_CONNECTOR_RADIUS.value,
-        x0 + width / 2 + RenderStyle.EDGE_CONNECTOR_RADIUS.value,
-        y0 + height + RenderStyle.EDGE_CONNECTOR_RADIUS.value,
-        fill=RenderStyle.EDGE_CONNECTOR_BG_COLOR.value,
-        outline="#000000",
-        tags=("graph", node_tag, "node-edge-connector", "connector-1"),
-    )
+)
 
 
-def render_edge(edge: Edge):
-    source_id = edge.get_source_id()
-    dest_id = edge.get_dest_id()
-
-    source_connector, dest_connector = widget_state.edge_connectors.get(
-        edge.get_id(),
-        (0, 0),
-    )
-
-    source = get_node_connector_position(canvas, source_id, source_connector)
-    dest = get_node_connector_position(canvas, dest_id, dest_connector)
-
-    if source is None or dest is None:
-        return
-
-    item = canvas.create_line(
-        *source,
-        *dest,
-        fill=RenderStyle.EDGE_CONNECTOR_BG_COLOR.value,
-        width=3,
-        tags=("graph", "edge", f"edge_id_{edge.get_id()}"),
-    )
-
-    if edge.is_directed():
-        points = compute_triangle_position(*source, *dest)
-        triangle = canvas.create_polygon(
-            points,
-            fill="#3E5196",
-            outline="#f3f0f0",
-            tags=("graph", "edge", f"edge_id_{edge.get_id()}", "direction"),
-        )
-        widget_state.direction_items[edge.get_id()] = triangle
-
-    widget_state.edge_items[edge.get_id()] = item
-
-
-def render(event: GraphEvent | None = None):
-    canvas.delete("graph")
-    widget_state.edge_items.clear()
-    widget_state.direction_items.clear()
-
-    nodes = graph.get_nodes()
-    edges = graph.get_edges()
-
-    node_ids = {node.get_id() for node in nodes}
-    edge_ids = {edge.get_id() for edge in edges}
-
-    for node_id in list(widget_state.node_positions):
-        if node_id not in node_ids:
-            del widget_state.node_positions[node_id]
-
-    for edge_id in list(widget_state.edge_connectors):
-        if edge_id not in edge_ids:
-            del widget_state.edge_connectors[edge_id]
-
-    for node in nodes:
-        render_node(node)
-
-    for edge in edges:
-        render_edge(edge)
-
-    canvas.tag_lower("edge")
-    canvas.tag_lower("background")
-
-
-graph.add_observer(render)
-
-
-# Context Menu
-
-
+# Node context menu
 def copy_node():
     node = graph.get_node(context_menu_node_id)
 
@@ -288,6 +133,7 @@ def open_node_menu(e: Event):
 canvas.tag_bind("graph", "<Button-3>", open_node_menu)
 
 
+# Edge context menu
 def remove_edge():
     graph.remove_edge(graph.get_edge(context_menu_edge_id))
 
@@ -356,34 +202,14 @@ canvas.bind(
 )
 
 
-def draw_background():
-    spacing = 15
-    major_spacing = 9
-
-    width = SCREEN_WIDTH
-    height = SCREEN_HEIGHT
-
-    start_x = int((width % spacing) / 2)
-    start_y = int((height % spacing) / 2)
-
-    for i, x in enumerate(range(start_x, width + spacing * 2, spacing)):
-        for j, y in enumerate(range(start_y, height + spacing * 2, spacing)):
-            is_major = i % major_spacing == 0 or j % major_spacing == 0
-
-            radius = 3 if is_major else 2
-
-            canvas.create_oval(
-                x - radius,
-                y - radius,
-                x + radius,
-                y + radius,
-                fill="#4B4949" if is_major else "#505050",
-                tags=("background", f"point_{i}_{j}"),
-            )
-
-
-draw_background()
-render()
+render_background(canvas, (SCREEN_WIDTH, SCREEN_HEIGHT))
+render_graph(
+    canvas,
+    (SCREEN_WIDTH, SCREEN_HEIGHT),
+    widget_state,
+    graph,
+    RenderStyle,
+)
 
 root.bind("<Destroy>", tooltip.cleanup)
 root.mainloop()

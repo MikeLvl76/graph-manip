@@ -33,8 +33,10 @@ class Graph(GraphObserver):
     def get_edges(self) -> set[Edge]:
         return self.__edges
 
-    def add_node(self, node: Node) -> None:
-        self.__nodes.add(node)
+    def add_node(self, node: Node | None = None) -> None:
+        self.__nodes.add(
+            node if node is not None else Node(f"Node {len(self.__nodes) + 1}")
+        )
         self._notify("node_added")
 
     def add_edge(self, edge: Edge) -> None:
