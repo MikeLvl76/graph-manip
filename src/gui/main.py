@@ -1,18 +1,19 @@
 import platform
-from collections.abc import Callable
 from tkinter import (
     Canvas,
-    Event,
     Tk,
     filedialog,
     messagebox,
+    simpledialog,
 )
 
 from src.core.file.read import read_graph
 from src.core.file.writer import write_graph
 from src.core.graph import Graph
+from src.core.node import Node
 from src.gui.events.edge.context_menu import open_edge_menu
 from src.gui.events.edge.hover import on_edge_enter, on_edge_leave
+from src.gui.events.misc.zoom import on_zoom, zoom
 from src.gui.events.node.context_menu import open_node_menu
 from src.gui.events.node.drag import (
     on_mouse_motion_node,
@@ -20,12 +21,17 @@ from src.gui.events.node.drag import (
     on_mouse_release_node,
 )
 from src.gui.events.node.hover import on_node_enter, on_node_leave
+from src.gui.render.askpick import (
+    ask_multiple_pick_value,
+    ask_pick_value,
+)
 from src.gui.render.graph import render_graph
-from src.gui.render.toolbar import render_toolbar
+from src.gui.render.toolbar import add_menu, add_toolbar
 from src.gui.utils.state import WidgetState
 from src.gui.utils.style import RenderStyle
 from src.gui.utils.tooltip import Tooltip
 
+graph = Graph()
 root = Tk()
 SCREEN_WIDTH = int(root.winfo_screenwidth() * 0.8)
 SCREEN_HEIGHT = int(root.winfo_screenheight() * 0.8)
@@ -35,16 +41,16 @@ root.resizable(False, False)
 root.title("Graph Manipulation")
 root.attributes("-topmost", True)  # pyright: ignore[reportUnknownMemberType]
 
+toolbar = add_toolbar(root)
 
 canvas = Canvas(
     root,
     bg=RenderStyle.CANVAS_BG_COLOR.value,
     width=SCREEN_WIDTH,
-    height=SCREEN_HEIGHT,
+    height=SCREEN_HEIGHT - toolbar.winfo_height(),
 )
 canvas.pack()
 
-graph = Graph()
 tooltip = Tooltip(root)
 
 
@@ -98,17 +104,80 @@ def save_as_file():
     file.close()
 
 
-# Toolbar
-operations: list[tuple[str, Callable[..., None]]] = [
-    ("import", import_file),
-    ("save", save_as_file),
-    ("add", lambda: graph.add_node()),
-    ("remove", lambda: graph.remove_node(graph.get_last_node())),
-    ("clear", lambda: graph.clear()),
-]
+add_menu(
+    toolbar,
+    "File",
+    ("Import", import_file),
+    ("Save as", save_as_file),
+)
 
-## Persist images
-images = render_toolbar(canvas, operations)
+add_menu(
+    toolbar,
+    "Zoom",
+    ("Zoom In", lambda: zoom("in", canvas, widget_state)),
+    ("Zoom Out", lambda: zoom("out", canvas, widget_state)),
+)
+
+
+def add_node():
+    label = simpledialog.askstring(
+        parent=root, title="Add Node", prompt="Type label", initialvalue="Node"
+    )
+
+    if not label:
+        return
+
+    graph.add_node(Node(label))
+
+
+def remove_node():
+    id = ask_pick_value(
+        root,
+        "Remove Node",
+        "Pick id to remove matching node",
+        [n.get_id() for n in graph.get_nodes()],
+    )
+
+    if not id:
+        return
+
+    graph.remove_node_by_id(id)
+
+
+def add_edge():
+    values = ask_multiple_pick_value(
+        root,
+        "Add Edge",
+        ("Select source", [n.get_id() for n in graph.get_nodes()]),
+        ("Select dest", [n.get_id() for n in graph.get_nodes()]),
+    )
+
+    if len(values) != 2:
+        return
+
+    (source, dest) = values
+
+    if not source or not dest or source == dest:
+        return
+
+    edge = graph.connect_nodes_by_id(source, dest)
+
+    if not edge:
+        return
+
+    graph.add_edge(edge)
+
+
+add_menu(
+    toolbar,
+    "Graph",
+    ("Show Infos", lambda: print("Show Infos")),
+    ("Add Node", add_node),
+    ("Add Edge", add_edge),
+    ("Remove Node", remove_node),
+    ("Remove Edge", lambda: print("Remove Edge")),
+    ("Clear", graph.clear),
+)
 
 
 # Widget state handler
@@ -205,34 +274,13 @@ canvas.tag_bind(
 
 
 # Zoom event
-def on_zoom(e: Event) -> None:
-    if e.num == 4 or e.delta > 0:
-        factor = 1.01
-    elif e.num == 5 or e.delta < 0:
-        factor = 1 / 1.01
-    else:
-        return
-
-    prev = widget_state.zoom_factor
-    curr = max(0.5, min(2.0, prev * factor))
-
-    if curr == prev:
-        return
-
-    scale = curr / prev
-    widget_state.zoom_factor = prev
-
-    x, y = canvas.canvasx(float(e.x)), canvas.canvasy(float(e.y))
-    canvas.scale("all", x, y, scale, scale)
-
-
 ## Windows/macOS
 if platform.system() in ("Windows", "Darwin"):
-    canvas.bind("<MouseWheel>", on_zoom)
+    canvas.bind("<MouseWheel>", lambda e: on_zoom(e, canvas, widget_state))
 ## Linux
 elif platform.system() == "Linux":
-    canvas.bind("<Button-4>", on_zoom)
-    canvas.bind("<Button-5>", on_zoom)
+    canvas.bind("<Button-4>", lambda e: on_zoom(e, canvas, widget_state))
+    canvas.bind("<Button-5>", lambda e: on_zoom(e, canvas, widget_state))
 
 
 # render_background(canvas, (SCREEN_WIDTH, SCREEN_HEIGHT))

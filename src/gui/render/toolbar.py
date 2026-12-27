@@ -1,37 +1,20 @@
 from collections.abc import Callable
-from pathlib import Path
-from tkinter import Button, Canvas
-
-from PIL import Image, ImageTk
+from tkinter import Menu, Misc, ttk
 
 
-def render_toolbar(
-    canvas: Canvas,
-    operations: list[tuple[str, Callable[..., None]]],
-) -> list[tuple[int, Image.Image, ImageTk.PhotoImage]]:
-    images: list[tuple[int, Image.Image, ImageTk.PhotoImage]] = []
+def add_toolbar(parent: Misc) -> ttk.Frame:
+    toolbar = ttk.Frame(parent, padding=(4, 4))
+    toolbar.pack(side="top", fill="x")
 
-    for i, (name, command) in enumerate(operations):
-        path = Path.cwd() / "assets" / "images" / f"{name}.png"
+    return toolbar
 
-        with Image.open(path) as image:
-            width, height = image.size
 
-            image = image.resize(
-                (max(1, width // 10), max(1, height // 10)),
-                Image.Resampling.LANCZOS,
-            )
-
-            photo_image = ImageTk.PhotoImage(image)
-
-        button = Button(
-            canvas,
-            image=photo_image,
-            command=command,
-            name=f"{name}_btn",
-        )
-        button.place(relx=0.025, rely=0.70 + i * 0.05)
-
-        images.append((button.winfo_id(), image, photo_image))
-
-    return images
+def add_menu(
+    toolbar: ttk.Frame, name: str, *commands: tuple[str, Callable[..., None]]
+) -> None:
+    button = ttk.Menubutton(toolbar, text=name)
+    menu = Menu(button, tearoff=0)
+    for label, cmd in commands:
+        menu.add_command(label=label, command=cmd)
+    button["menu"] = menu
+    button.pack(side="left", padx=4)

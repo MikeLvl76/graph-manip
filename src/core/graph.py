@@ -95,6 +95,12 @@ class Graph(GraphObserver):
         self._notify("edge_added")
         return edge
 
+    def remove_node_by_id(self, id: str | None) -> None:
+        if not id:
+            return
+
+        self.remove_node(self.get_node(id))
+
     def remove_node(self, node: Node | None) -> None:
         if not node or node not in self.__nodes:
             return
