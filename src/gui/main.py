@@ -168,6 +168,20 @@ def add_edge():
     graph.add_edge(edge)
 
 
+def remove_edge():
+    id = ask_pick_value(
+        root,
+        "Remove Edge",
+        "Pick id to remove matching edge",
+        [e.get_id() for e in graph.get_edges()],
+    )
+
+    if not id:
+        return
+
+    graph.remove_edge_by_id(id)
+
+
 add_menu(
     toolbar,
     "Graph",
@@ -175,7 +189,7 @@ add_menu(
     ("Add Node", add_node),
     ("Add Edge", add_edge),
     ("Remove Node", remove_node),
-    ("Remove Edge", lambda: print("Remove Edge")),
+    ("Remove Edge", remove_edge),
     ("Clear", graph.clear),
 )
 
