@@ -7,6 +7,7 @@ type GraphEvent = Literal[
     "node_updated",
     "node_removed",
     "edge_added",
+    "edge_updated",
     "edge_removed",
     "cleared",
 ]

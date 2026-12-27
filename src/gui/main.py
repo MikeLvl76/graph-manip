@@ -160,7 +160,7 @@ def rename_node():
     )
 
     if result:
-        graph.rename_node(context_menu_node_id, result)
+        graph.update_node(context_menu_node_id, label=result)
 
 
 def remove_node():
@@ -192,11 +192,55 @@ canvas.tag_bind("graph", "<Button-3>", open_node_menu)
 
 
 # Edge context menu
+def set_edge_label():
+    edge = graph.get_edge(context_menu_edge_id)
+
+    if not edge:
+        return
+
+    result = simpledialog.askstring(
+        "Rename label",
+        "Enter new label:",
+        initialvalue=edge.get_label(),
+        parent=root,
+    )
+
+    if result:
+        graph.update_edge(context_menu_edge_id, label=result)
+
+
+def set_edge_weight():
+    edge = graph.get_edge(context_menu_edge_id)
+
+    if not edge:
+        return
+
+    result = simpledialog.askfloat(
+        "Update weight",
+        "Enter new weight:",
+        initialvalue=edge.get_weight(),
+        parent=root,
+    )
+
+    if result:
+        graph.update_edge(context_menu_edge_id, weight=result)
+
+
+def toggle_edge_direction():
+    graph.update_edge(context_menu_edge_id, toggle_direction=True)
+
+
 def remove_edge():
     graph.remove_edge(graph.get_edge(context_menu_edge_id))
 
 
-edge_context_menu = render_menu(canvas, ("Remove", remove_edge))
+edge_context_menu = render_menu(
+    canvas,
+    ("Rename", set_edge_label),
+    ("Update weight", set_edge_weight),
+    ("Toggle direction", toggle_edge_direction),
+    ("Remove", remove_edge),
+)
 
 
 def open_edge_menu(e: Event):

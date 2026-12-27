@@ -155,9 +155,7 @@ def on_mouse_motion_node(
         canvas,
         graph,
         node_id,
-        widget_state.edge_connectors,
-        widget_state.edge_items,
-        widget_state.direction_items,
+        widget_state,
     )
 
     widget_state.last_mouse_position = (e.x, e.y)

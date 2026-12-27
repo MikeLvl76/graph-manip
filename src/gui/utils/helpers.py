@@ -3,6 +3,7 @@ from tkinter import Canvas
 from typing import Literal
 
 from src.core.graph import Graph
+from src.gui.utils.state import WidgetState
 
 
 def get_element_identifiers(
@@ -93,9 +94,7 @@ def update_connected_edges(
     canvas: Canvas,
     graph: Graph,
     node_id: str,
-    connectors: dict[str, tuple[int, int]],
-    edge_items: dict[str, int],
-    direction_items: dict[str, int],
+    widget_state: WidgetState,
 ):
     for edge in graph.get_edges():
         source_id = edge.get_source_id()
@@ -104,7 +103,7 @@ def update_connected_edges(
         if node_id not in (source_id, dest_id):
             continue
 
-        source_connector, dest_connector = connectors.get(
+        source_connector, dest_connector = widget_state.edge_connectors.get(
             edge.get_id(),
             (0, 0),
         )
@@ -115,13 +114,16 @@ def update_connected_edges(
         if source is None or dest is None:
             continue
 
-        item = edge_items.get(edge.get_id())
+        item = widget_state.edge_items.get(edge.get_id())
 
         if item is not None:
             canvas.coords(item, *source, *dest)
 
-        triangle = direction_items.get(edge.get_id())
+        triangle = widget_state.direction_items.get(edge.get_id())
 
         if triangle is not None:
+            if not edge.is_directed():
+                del widget_state.direction_items[edge.get_id()]
+                canvas.delete(triangle)
             a, b, c = compute_triangle_position(*source, *dest)
             canvas.coords(triangle, *a, *b, *c)

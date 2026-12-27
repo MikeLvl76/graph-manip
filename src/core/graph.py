@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from src.core.edge import Edge
 from src.core.graph_observer import GraphObserver
 from src.core.node import Node
@@ -126,13 +128,37 @@ class Graph(GraphObserver):
     def get_last_node(self) -> Node | None:
         return list(self.__nodes)[-1]
 
-    def rename_node(self, id: str | None, label: str) -> None:
+    def update_node(self, id: str | None, **kwargs: Any) -> None:
         node = self.get_node(id)
         if not node:
             return
 
-        node.set_label(label)
+        label: str | None = kwargs.get("label")
+
+        if label is not None:
+            node.set_label(label)
+
         self._notify("node_updated")
+
+    def update_edge(self, id: str | None, **kwargs: Any):
+        edge = self.get_edge(id)
+        if not edge:
+            return
+
+        label: str | None = kwargs.get("label")
+        weight: float | None = kwargs.get("weight")
+        toggle: bool | None = kwargs.get("toggle_direction")
+
+        if label is not None:
+            edge.set_label(label)
+
+        if weight is not None:
+            edge.set_weight(weight)
+
+        if toggle is not None:
+            edge.update_status()
+
+        self._notify("edge_updated")
 
     def get_neighbors(self, node: Node) -> set[Node]:
         neighbors: set[Node] = set()

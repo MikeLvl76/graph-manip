@@ -10,6 +10,7 @@ class Edge(AbstractEdge):
         weight: float = 0,
     ) -> None:
         super().__init__()
+        self._label = None
         self._source_id = source_id
         self._dest_id = dest_id
         self._directed = directed
