@@ -6,25 +6,22 @@ from tkinter import (
     Tk,
     filedialog,
     messagebox,
-    simpledialog,
 )
 
 from src.core.file.read import read_graph
 from src.core.file.writer import write_graph
 from src.core.graph import Graph
+from src.gui.events.edge_context_menu import open_edge_menu
 from src.gui.events.edge_hover import on_edge_enter, on_edge_leave
+from src.gui.events.node_context_menu import open_node_menu
 from src.gui.events.node_drag import (
     on_mouse_motion_node,
     on_mouse_press_node,
     on_mouse_release_node,
 )
 from src.gui.events.node_hover import on_node_enter, on_node_leave
-from src.gui.render.context_menu import render_menu
 from src.gui.render.graph import render_graph
 from src.gui.render.toolbar import render_toolbar
-from src.gui.utils.helpers import (
-    get_element_identifiers,
-)
 from src.gui.utils.state import WidgetState
 from src.gui.utils.style import RenderStyle
 from src.gui.utils.tooltip import Tooltip
@@ -135,131 +132,9 @@ graph.add_observer(
 )
 
 
-# Node context menu
-def copy_node():
-    node = graph.get_node(context_menu_node_id)
-
-    if node is None:
-        return
-
-    copied = graph.copy_node(node)
-    graph.add_node(copied)
-
-
-def rename_node():
-    node = graph.get_node(context_menu_node_id)
-
-    if not node:
-        return
-
-    result = simpledialog.askstring(
-        "Rename label",
-        "Enter new label:",
-        initialvalue=node.get_label(),
-        parent=root,
-    )
-
-    if result:
-        graph.update_node(context_menu_node_id, label=result)
-
-
-def remove_node():
-    graph.remove_node(graph.get_node(context_menu_node_id))
-
-
-node_context_menu = render_menu(
-    canvas, ("Copy", copy_node), ("Rename", rename_node), ("Remove", remove_node)
-)
-
-
-def open_node_menu(e: Event):
-    global context_menu_node_id
-
-    items = canvas.find_withtag("current")
-    item = items[0] if items else None
-
-    if item is None:
-        return
-
-    context_menu_node_id = get_element_identifiers(canvas, item, "node")[1]
-    if len(context_menu_node_id) == 0:
-        return
-
-    node_context_menu.tk_popup(e.x_root, e.y_root)
-
-
-canvas.tag_bind("graph", "<Button-3>", open_node_menu)
-
-
-# Edge context menu
-def set_edge_label():
-    edge = graph.get_edge(context_menu_edge_id)
-
-    if not edge:
-        return
-
-    result = simpledialog.askstring(
-        "Rename label",
-        "Enter new label:",
-        initialvalue=edge.get_label(),
-        parent=root,
-    )
-
-    if result:
-        graph.update_edge(context_menu_edge_id, label=result)
-
-
-def set_edge_weight():
-    edge = graph.get_edge(context_menu_edge_id)
-
-    if not edge:
-        return
-
-    result = simpledialog.askfloat(
-        "Update weight",
-        "Enter new weight:",
-        initialvalue=edge.get_weight(),
-        parent=root,
-    )
-
-    if result:
-        graph.update_edge(context_menu_edge_id, weight=result)
-
-
-def toggle_edge_direction():
-    graph.update_edge(context_menu_edge_id, toggle_direction=True)
-
-
-def remove_edge():
-    graph.remove_edge(graph.get_edge(context_menu_edge_id))
-
-
-edge_context_menu = render_menu(
-    canvas,
-    ("Rename", set_edge_label),
-    ("Update weight", set_edge_weight),
-    ("Toggle direction", toggle_edge_direction),
-    ("Remove", remove_edge),
-)
-
-
-def open_edge_menu(e: Event):
-    global context_menu_edge_id
-
-    items = canvas.find_withtag("current")
-    item = items[0] if items else None
-
-    if item is None:
-        return
-
-    context_menu_edge_id = get_element_identifiers(canvas, item, "edge")[1]
-    if len(context_menu_edge_id) == 0:
-        return
-
-    edge_context_menu.tk_popup(e.x_root, e.y_root)
-
-
-canvas.tag_bind("edge", "<Button-3>", open_edge_menu)
+# Node/Edge context menu
+canvas.tag_bind("node", "<Button-3>", lambda e: open_node_menu(e, canvas, graph))
+canvas.tag_bind("edge", "<Button-3>", lambda e: open_edge_menu(e, canvas, graph))
 
 # Node hover event
 canvas.tag_bind(
@@ -316,7 +191,6 @@ canvas.tag_bind(
         ("direction", RenderStyle.DIRECTION_BG_COLOR_HOVER.value),
     ),
 )
-
 canvas.tag_bind(
     "edge",
     "<Leave>",
@@ -330,6 +204,7 @@ canvas.tag_bind(
 )
 
 
+# Zoom event
 def on_zoom(e: Event) -> None:
     if e.num == 4 or e.delta > 0:
         factor = 1.01
@@ -351,10 +226,10 @@ def on_zoom(e: Event) -> None:
     canvas.scale("all", x, y, scale, scale)
 
 
-# Windows/macOS
+## Windows/macOS
 if platform.system() in ("Windows", "Darwin"):
     canvas.bind("<MouseWheel>", on_zoom)
-# Linux
+## Linux
 elif platform.system() == "Linux":
     canvas.bind("<Button-4>", on_zoom)
     canvas.bind("<Button-5>", on_zoom)
