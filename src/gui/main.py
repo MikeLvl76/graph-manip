@@ -11,15 +11,15 @@ from tkinter import (
 from src.core.file.read import read_graph
 from src.core.file.writer import write_graph
 from src.core.graph import Graph
-from src.gui.events.edge_context_menu import open_edge_menu
-from src.gui.events.edge_hover import on_edge_enter, on_edge_leave
-from src.gui.events.node_context_menu import open_node_menu
-from src.gui.events.node_drag import (
+from src.gui.events.edge.context_menu import open_edge_menu
+from src.gui.events.edge.hover import on_edge_enter, on_edge_leave
+from src.gui.events.node.context_menu import open_node_menu
+from src.gui.events.node.drag import (
     on_mouse_motion_node,
     on_mouse_press_node,
     on_mouse_release_node,
 )
-from src.gui.events.node_hover import on_node_enter, on_node_leave
+from src.gui.events.node.hover import on_node_enter, on_node_leave
 from src.gui.render.graph import render_graph
 from src.gui.render.toolbar import render_toolbar
 from src.gui.utils.state import WidgetState

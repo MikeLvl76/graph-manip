@@ -1,7 +1,7 @@
 from tkinter import Canvas, Event
 
 from src.core.graph import Graph
-from src.gui.events.node_focus import set_node_focus
+from src.gui.events.node.focus import set_node_focus
 from src.gui.utils.helpers import (
     get_connector_index,
     get_connector_position,
