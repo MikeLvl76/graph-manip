@@ -43,12 +43,38 @@ class Graph(GraphObserver):
         self.__edges.add(edge)
         self._notify("edge_added")
 
+    def has_edge_between_ids(self, source: str, dest: str) -> bool:
+        return any(e for e in self.__edges if e.contains(source) and e.contains(dest))
+
     def has_edge_between(self, source: Node, dest: Node) -> bool:
         return any(
             e
             for e in self.__edges
             if e.contains(source.get_id()) and e.contains(dest.get_id())
         )
+
+    def connect_nodes_by_id(self, source: str, dest: str) -> Edge | None:
+        if (
+            source == dest
+            or not source
+            or not dest
+            or self.has_edge_between_ids(source, dest)
+        ):
+            return
+
+        s = self.get_node(source)
+        d = self.get_node(dest)
+
+        if not s or not d:
+            return
+
+        edge = Edge(source, dest, True)
+
+        s.add_edges(edge.get_id())
+        d.add_edges(edge.get_id())
+
+        self._notify("edge_added")
+        return edge
 
     def connect_nodes(self, source: Node, dest: Node) -> Edge | None:
         if (

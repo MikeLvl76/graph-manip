@@ -1,0 +1,23 @@
+import json
+
+from src.core.file.types import JsonData, JsonEdge, JsonNode
+from src.core.graph import Graph
+
+
+def write_graph(g: Graph) -> str:
+
+    nodes: list[JsonNode] = []
+    edges: list[JsonEdge] = []
+
+    for node in g.get_nodes():
+        nodes.append({"alias": node.get_id()})
+
+    for edge in g.get_edges():
+        source = edge.get_source_id()
+        dest = edge.get_dest_id()
+
+        edges.append({"source": source, "dest": dest})
+
+    data: JsonData = {"graph": {"nodes": nodes, "edges": edges}}
+
+    return json.dumps(data, indent=2, default=str)

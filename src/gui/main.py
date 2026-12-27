@@ -1,4 +1,5 @@
 import platform
+from collections.abc import Callable
 from tkinter import (
     Canvas,
     Event,
@@ -8,9 +9,9 @@ from tkinter import (
     simpledialog,
 )
 
+from src.core.file.read import read_graph
+from src.core.file.writer import write_graph
 from src.core.graph import Graph
-from src.core.graph_reader import read_graph
-from src.core.graph_writer import write_graph
 from src.gui.events.edge_hover import on_edge_enter, on_edge_leave
 from src.gui.events.node_drag import (
     on_mouse_motion_node,
@@ -54,7 +55,7 @@ def import_file():
     file = filedialog.askopenfile(
         mode="r",
         title="Upload graph file",
-        filetypes=[("Graph Text Document", "*.graph.txt")],
+        filetypes=[("JSON file", "*.json")],
     )
 
     if not file:
@@ -66,7 +67,7 @@ def import_file():
         )
         return
 
-    g = read_graph(file.readlines())
+    g = read_graph(file)
 
     if not g:
         messagebox.showerror(
@@ -83,8 +84,8 @@ def import_file():
 def save_as_file():
     file = filedialog.asksaveasfile(
         title="Save as",
-        defaultextension=".graph.txt",
-        filetypes=[("Graph Text Document", "*.graph.txt")],
+        defaultextension=".json",
+        filetypes=[("JSON file", "*.json")],
     )
 
     if not file:
@@ -101,7 +102,7 @@ def save_as_file():
 
 
 # Toolbar
-operations = [
+operations: list[tuple[str, Callable[..., None]]] = [
     ("import", import_file),
     ("save", save_as_file),
     ("add", lambda: graph.add_node()),
