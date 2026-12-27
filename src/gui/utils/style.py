@@ -18,5 +18,7 @@ RenderStyle = Enum(
         ("EDGE_CONNECTOR_BG_COLOR", "#e8e7e7"),
         ("EDGE_BG_COLOR_HOVER", "#1C7984"),
         ("DIRECTION_BG_COLOR_HOVER", "#1476D8"),
+        ("EDGE_BG_COLOR", "#CCD3D4"),
+        ("DIRECTION_BG_COLOR", "#4F4F4F"),
     ],
 )

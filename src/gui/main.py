@@ -280,8 +280,8 @@ canvas.tag_bind(
         e,
         canvas,
         tooltip,
-        ("edge", RenderStyle.EDGE_BG_COLOR_HOVER.value),
-        ("direction", RenderStyle.DIRECTION_BG_COLOR_HOVER.value),
+        ("edge", RenderStyle.EDGE_BG_COLOR.value),
+        ("direction", RenderStyle.DIRECTION_BG_COLOR.value),
     ),
 )
 
