@@ -2,7 +2,9 @@ from collections.abc import Callable
 from tkinter import Canvas, Menu
 
 
-def render_menu(canvas: Canvas, *commands: tuple[str, Callable[..., None]]) -> Menu:
+def add_context_menu(
+    canvas: Canvas, *commands: tuple[str, Callable[..., None]]
+) -> Menu:
     menu = Menu(canvas, tearoff=0)
     for command in commands:
         label, cb = command

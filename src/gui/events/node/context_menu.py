@@ -1,7 +1,7 @@
 from tkinter import Canvas, Event, Misc, simpledialog
 
 from src.core.graph import Graph
-from src.gui.render.context_menu import render_menu
+from src.gui.ui.context_menu import add_context_menu
 from src.gui.utils.helpers import get_element_identifiers
 
 
@@ -44,7 +44,7 @@ def open_node_menu(e: Event, canvas: Canvas, graph: Graph):
     if not node_id:
         return
 
-    render_menu(
+    add_context_menu(
         canvas,
         ("Copy", lambda: copy_node(graph, node_id)),
         ("Rename", lambda: rename_node(canvas, graph, node_id)),

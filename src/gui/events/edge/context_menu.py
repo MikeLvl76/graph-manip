@@ -1,7 +1,7 @@
 from tkinter import Canvas, Event, Misc, simpledialog
 
 from src.core.graph import Graph
-from src.gui.render.context_menu import render_menu
+from src.gui.ui.context_menu import add_context_menu
 from src.gui.utils.helpers import get_element_identifiers
 
 
@@ -58,7 +58,7 @@ def open_edge_menu(e: Event, canvas: Canvas, graph: Graph):
     if not edge_id:
         return
 
-    render_menu(
+    add_context_menu(
         canvas,
         ("Rename", lambda: set_edge_label(canvas, graph, edge_id)),
         ("Update weight", lambda: set_edge_weight(canvas, graph, edge_id)),

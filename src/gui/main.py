@@ -21,15 +21,15 @@ from src.gui.events.node.drag import (
     on_mouse_release_node,
 )
 from src.gui.events.node.hover import on_node_enter, on_node_leave
-from src.gui.render.askpick import (
+from src.gui.render.graph import render_graph
+from src.gui.ui.askpick import (
     ask_multiple_pick_value,
     ask_pick_value,
 )
-from src.gui.render.graph import render_graph
-from src.gui.render.toolbar import add_menu, add_sub_menu, add_toolbar
+from src.gui.ui.toolbar import add_menu, add_sub_menu, add_toolbar
+from src.gui.ui.tooltip import Tooltip
 from src.gui.utils.state import WidgetState
 from src.gui.utils.style import RenderStyle
-from src.gui.utils.tooltip import Tooltip
 
 graph = Graph()
 root = Tk()
