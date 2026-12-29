@@ -1,22 +1,18 @@
-from typing import NotRequired, ReadOnly, Required, TypedDict
+from typing import NotRequired, Required, TypedDict
 
-JsonNode = TypedDict(
-    "JsonNode", {"alias": Required[ReadOnly[str]], "label": NotRequired[ReadOnly[str]]}
-)
+JsonNode = TypedDict("JsonNode", {"alias": Required[str], "label": NotRequired[str]})
 
-JsonEdge = TypedDict(
-    "JsonEdge", {"source": Required[ReadOnly[str]], "dest": Required[ReadOnly[str]]}
-)
+JsonEdge = TypedDict("JsonEdge", {"source": Required[str], "dest": Required[str]})
 
 JsonGraph = TypedDict(
     "JsonGraph",
     {
-        "nodes": Required[ReadOnly[list[JsonNode]]],
-        "edges": Required[ReadOnly[list[JsonEdge]]],
+        "nodes": Required[list[JsonNode]],
+        "edges": Required[list[JsonEdge]],
     },
 )
 
 JsonData = TypedDict(
     "JsonData",
-    {"graph": Required[ReadOnly[JsonGraph]]},
+    {"graph": Required[JsonGraph]},
 )

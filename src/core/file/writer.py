@@ -10,7 +10,14 @@ def write_graph(g: Graph) -> str:
     edges: list[JsonEdge] = []
 
     for node in g.get_nodes():
-        nodes.append({"alias": node.get_id()})
+        n: JsonNode = {"alias": node.get_id()}
+
+        label = node.get_label()
+
+        if label is not None:
+            n["label"] = label
+
+        nodes.append(n)
 
     for edge in g.get_edges():
         source = edge.get_source_id()
