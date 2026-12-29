@@ -97,8 +97,8 @@ def update_connected_edges(
     widget_state: WidgetState,
 ):
     for edge in graph.get_edges():
-        source_id = edge.get_source_id()
-        dest_id = edge.get_dest_id()
+        source_id = edge.get_endpoint("source")
+        dest_id = edge.get_endpoint("dest")
 
         if node_id not in (source_id, dest_id):
             continue

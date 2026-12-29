@@ -12,6 +12,8 @@ from src.gui.utils.helpers import (
 from src.gui.utils.state import WidgetState
 from src.gui.utils.style import RenderStyle
 
+__all__ = ["render_graph"]
+
 
 def render_node(
     canvas: Canvas,
@@ -109,8 +111,8 @@ def render_node(
 
 
 def render_edge(canvas: Canvas, edge: Edge, widget_state: WidgetState):
-    source_id = edge.get_source_id()
-    dest_id = edge.get_dest_id()
+    source_id = edge.get_endpoint("source")
+    dest_id = edge.get_endpoint("dest")
 
     source_connector, dest_connector = widget_state.edge_connectors.get(
         edge.get_id(),
@@ -178,6 +180,3 @@ def render_graph(
 
     canvas.tag_lower("edge")
     canvas.tag_lower("background")
-
-
-__all__ = ["render_graph"]

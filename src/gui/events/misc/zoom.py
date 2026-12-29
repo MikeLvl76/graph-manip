@@ -5,8 +5,8 @@ from src.gui.utils.state import WidgetState
 
 __all__ = ["on_zoom", "zoom"]
 
-ZOOM_IN_FACTOR: Final[float] = 1 / 1.01
-ZOOM_OUT_FACTOR: Final[float] = 1.01
+ZOOM_IN_FACTOR: Final[float] = 1.01
+ZOOM_OUT_FACTOR: Final[float] = 0.99
 MIN: Final[float] = 0.5
 MAX: Final[float] = 2.0
 

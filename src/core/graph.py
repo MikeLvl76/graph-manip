@@ -37,7 +37,9 @@ class Graph(GraphObserver):
 
     def add_node(self, node: Node | None = None) -> None:
         self.__nodes.add(
-            node if node is not None else Node(f"Node {len(self.__nodes) + 1}")
+            node
+            if node is not None
+            else Node(f"Node {len(self.__nodes) + 1}", edges=())
         )
         self._notify("node_added")
 
@@ -70,7 +72,7 @@ class Graph(GraphObserver):
         if not s or not d:
             return
 
-        edge = Edge(source, dest, True)
+        edge = Edge(None, source=source, dest=dest, directed=True, weight=0.0)
 
         s.add_edges(edge.get_id())
         d.add_edges(edge.get_id())
@@ -87,7 +89,9 @@ class Graph(GraphObserver):
         ):
             return
 
-        edge = Edge(source.get_id(), dest.get_id(), True)
+        edge = Edge(
+            None, source=source.get_id(), dest=dest.get_id(), directed=True, weight=0.0
+        )
 
         source.add_edges(edge.get_id())
         dest.add_edges(edge.get_id())
@@ -105,7 +109,7 @@ class Graph(GraphObserver):
         if not node or node not in self.__nodes:
             return
 
-        edges = list(node.get_edges_id())[:]
+        edges = list(node.get_edges())[:]
         for id in edges:
             node.remove_edge(id)
 
@@ -122,8 +126,8 @@ class Graph(GraphObserver):
         if not edge or edge not in self.__edges:
             return
 
-        source = self.get_node(edge.get_source_id())
-        dest = self.get_node(edge.get_dest_id())
+        source = self.get_node(edge.get_endpoint("source"))
+        dest = self.get_node(edge.get_endpoint("dest"))
 
         if not source or not dest:
             return
@@ -186,23 +190,23 @@ class Graph(GraphObserver):
         return neighbors
 
     def copy_node(self, node: Node) -> Node:
-        new = Node(node.get_label(), node.get_value())
+        new = Node(node.get_label(), **node.get_attributes())
 
         ids: list[str] = []
 
-        for id in node.get_edges_id():
+        for id in node.get_edges():
             edge = self.get_edge(id)
 
             if not edge:
                 continue
 
-            if edge.get_source_id() == node.get_id():
-                new_edge = Edge(new.get_id(), edge.get_dest_id())
+            if edge.get_endpoint("source") == node.get_id():
+                new_edge = Edge(source=new.get_id(), dest=edge.get_endpoint("dest"))
                 self.add_edge(new_edge)
                 ids.append(new_edge.get_id())
 
-            elif edge.get_dest_id() == node.get_id():
-                new_edge = Edge(edge.get_source_id(), new.get_id())
+            elif edge.get_endpoint("dest") == node.get_id():
+                new_edge = Edge(source=edge.get_endpoint("source"), dest=new.get_id())
                 self.add_edge(new_edge)
                 ids.append(new_edge.get_id())
 

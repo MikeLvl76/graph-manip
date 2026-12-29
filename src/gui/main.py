@@ -127,7 +127,7 @@ def add_node():
     if not label:
         return
 
-    graph.add_node(Node(label))
+    graph.add_node(Node(label, edges=()))
 
 
 def remove_node():

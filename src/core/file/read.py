@@ -49,7 +49,7 @@ def read_graph(file: IO[Any]) -> Graph | None:
                 if not source_node or not dest_node:
                     continue
 
-                n2 = Node(dest_node.get("label"))
+                n2 = Node(dest_node.get("label"), edges=())
                 g.add_node(n2)
 
                 edge: Edge | None = g.connect_nodes_by_id(
@@ -72,7 +72,7 @@ def read_graph(file: IO[Any]) -> Graph | None:
                 if not source_node or not dest_node:
                     continue
 
-                n1 = Node(source_node.get("label"))
+                n1 = Node(source_node.get("label"), edges=())
                 g.add_node(n1)
 
                 edge: Edge | None = g.connect_nodes_by_id(
@@ -99,8 +99,8 @@ def read_graph(file: IO[Any]) -> Graph | None:
                 if not source_node or not dest_node:
                     continue
 
-                n1 = Node(source_node.get("label"))
-                n2 = Node(dest_node.get("label"))
+                n1 = Node(source_node.get("label"), edges=())
+                n2 = Node(dest_node.get("label"), edges=())
                 g.add_node(n1)
                 g.add_node(n2)
 

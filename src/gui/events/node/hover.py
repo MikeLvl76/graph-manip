@@ -32,9 +32,11 @@ def on_node_enter(
     if node:
         tooltip.set_head(f"Node #{node_id}")
 
-        text = f"Connections: {len(node.get_edges_id())}\n"
+        count = len(node.get_edges())
 
-        if len(node.get_edges_id()) > 0:
+        text = f"Connections: {count}\n"
+
+        if count > 0:
             for neighbor in graph.get_neighbors(node):
                 text += f"Connected to node #{neighbor.get_id()}\n"
 

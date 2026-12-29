@@ -20,8 +20,8 @@ def write_graph(g: Graph) -> str:
         nodes.append(n)
 
     for edge in g.get_edges():
-        source = edge.get_source_id()
-        dest = edge.get_dest_id()
+        source = edge.get_endpoint("source")
+        dest = edge.get_endpoint("dest")
 
         edges.append({"source": source, "dest": dest})
 

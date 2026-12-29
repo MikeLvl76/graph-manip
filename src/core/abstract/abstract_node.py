@@ -1,25 +1,30 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Required, TypedDict, Unpack
 
 from src.core.abstract.abstract_element import AbstractElement
 
+__all__ = ["AbstractNode"]
+
+NodeAttributes = TypedDict(
+    "NodeAttributes", {"edges": Required[set[str]]}, extra_items=Any
+)
+
 
 class AbstractNode(AbstractElement):
-    _value: Any | None
-    _edges_id: set[str]
+    def __init__(
+        self, label: str | None = None, **kwargs: Unpack[NodeAttributes]
+    ) -> None:
+        super().__init__(label, **kwargs)
 
-    def get_value(self) -> Any | None:
-        return self._value
-
-    def set_value(self, value: Any) -> None:
-        self._value = value
-
-    def get_edges_id(self) -> set[str]:
-        return self._edges_id
+    def get_edges(self) -> set[str]:
+        return self._attributes["edges"]
 
     def add_edges(self, *ids: str) -> None:
-        self._edges_id.update(ids)
+        edges: set[str] = {*self._attributes["edges"], *ids}
+        self._attributes.update({"edges": edges})
 
     def remove_edge(self, id: str) -> None:
-        self._edges_id.remove(id)
+        edges: set[str] = {*self._attributes["edges"]}
+        edges.remove(id)
+        self._attributes.update({"edges": edges})

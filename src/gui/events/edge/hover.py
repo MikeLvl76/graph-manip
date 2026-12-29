@@ -35,8 +35,8 @@ def on_edge_enter(
         label = f"{edge.get_label() if edge.get_label() is not None else 'No label'}"
         direction = f"{'Directed' if edge.is_directed() else 'Non-directed'}"
         weight = f"Weight: {edge.get_weight()}"
-        source = f"Node (Source): {edge.get_source_id()}"
-        dest = f"Node (Dest): {edge.get_dest_id()}"
+        source = f"Source: {edge.get_endpoint('source')}"
+        dest = f"Dest: {edge.get_endpoint('dest')}"
 
         tooltip.set_content(f"{label}\n{direction}\n{weight}\n{source}\n{dest}")
 
