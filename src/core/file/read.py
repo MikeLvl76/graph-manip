@@ -17,8 +17,10 @@ def read_graph(file: IO[Any]) -> Graph | None:
 
         data: JsonData = json.load(file)
 
-        if "graph" in data:
-            g = Graph()
+        if "graph" not in data:
+            return
+
+        g = Graph()
 
         if "nodes" in data["graph"]:
             nodes.extend(data.get("graph").get("nodes"))
@@ -26,38 +28,106 @@ def read_graph(file: IO[Any]) -> Graph | None:
         if "edges" in data["graph"]:
             edges.extend(data.get("graph").get("edges"))
 
+        inserted_nodes: list[tuple[str, Node]] = []
+
+        def already_inserted(alias: str):
+            return any(a for (a, _) in inserted_nodes if a == alias)
+
         for e in edges:
-            if not e or "source" not in e or "dest" not in e or not g:
+            if not e or "source" not in e or "dest" not in e:
                 continue
 
-            source_alias: str = e["source"]
-            dest_alias: str = e["dest"]
+            source_alias: str = e.get("source")
+            dest_alias: str = e.get("dest")
 
-            matches = list(
-                filter(
-                    lambda n: n.get("alias") in (source_alias, dest_alias),
-                    nodes,
+            if already_inserted(source_alias) and not already_inserted(dest_alias):
+                source_node = next(n for (a, n) in inserted_nodes if a == source_alias)
+                dest_node = next(
+                    (n for n in nodes if n.get("alias") == dest_alias), None
                 )
-            )
 
-            if len(matches) != 2:
-                continue
+                if not source_node or not dest_node:
+                    continue
 
-            source = matches[0] if matches[0]["alias"] == source_alias else matches[1]
-            dest = matches[0] if matches[0]["alias"] == dest_alias else matches[1]
+                n2 = Node(dest_node.get("label"))
+                g.add_node(n2)
 
-            n1 = Node(source.get("label"))
-            n2 = Node(dest.get("label"))
+                edge: Edge | None = g.connect_nodes_by_id(
+                    source_node.get_id(), n2.get_id()
+                )
 
-            g.add_node(n1)
-            g.add_node(n2)
+                if not edge:
+                    continue
 
-            edge: Edge | None = g.connect_nodes_by_id(n1.get_id(), n2.get_id())
+                g.add_edge(edge)
 
-            if not edge:
-                continue
+                inserted_nodes.extend([(dest_alias, n2)])
 
-            g.add_edge(edge)
+            elif not already_inserted(source_alias) and already_inserted(dest_alias):
+                source_node = next(
+                    (n for n in nodes if n.get("alias") == source_alias), None
+                )
+                dest_node = next(n for (a, n) in inserted_nodes if a == dest_alias)
+
+                if not source_node or not dest_node:
+                    continue
+
+                n1 = Node(source_node.get("label"))
+                g.add_node(n1)
+
+                edge: Edge | None = g.connect_nodes_by_id(
+                    n1.get_id(), dest_node.get_id()
+                )
+
+                if not edge:
+                    continue
+
+                g.add_edge(edge)
+
+                inserted_nodes.extend([(source_alias, n1)])
+
+            elif not already_inserted(source_alias) and not already_inserted(
+                dest_alias
+            ):
+                source_node = next(
+                    (n for n in nodes if n.get("alias") == source_alias), None
+                )
+                dest_node = next(
+                    (n for n in nodes if n.get("alias") == dest_alias), None
+                )
+
+                if not source_node or not dest_node:
+                    continue
+
+                n1 = Node(source_node.get("label"))
+                n2 = Node(dest_node.get("label"))
+                g.add_node(n1)
+                g.add_node(n2)
+
+                edge: Edge | None = g.connect_nodes_by_id(n1.get_id(), n2.get_id())
+
+                if not edge:
+                    continue
+
+                g.add_edge(edge)
+
+                inserted_nodes.extend([(source_alias, n1), (dest_alias, n2)])
+
+            elif already_inserted(source_alias) and already_inserted(dest_alias):
+                source_node = next(n for (a, n) in inserted_nodes if a == source_alias)
+                dest_node = next(n for (a, n) in inserted_nodes if a == dest_alias)
+
+                if not source_node or not dest_node:
+                    continue
+
+                edge: Edge | None = g.connect_nodes_by_id(
+                    source_node.get_id(), dest_node.get_id()
+                )
+
+                if not edge:
+                    continue
+
+                g.add_edge(edge)
 
         return g
 
