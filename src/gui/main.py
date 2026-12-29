@@ -26,7 +26,7 @@ from src.gui.render.askpick import (
     ask_pick_value,
 )
 from src.gui.render.graph import render_graph
-from src.gui.render.toolbar import add_menu, add_toolbar
+from src.gui.render.toolbar import add_menu, add_sub_menu, add_toolbar
 from src.gui.utils.state import WidgetState
 from src.gui.utils.style import RenderStyle
 from src.gui.utils.tooltip import Tooltip
@@ -54,7 +54,7 @@ canvas.pack()
 tooltip = Tooltip(root)
 
 
-def import_file():
+def import_file(replace: bool):
     file = filedialog.askopenfile(
         mode="r",
         title="Upload graph file",
@@ -81,6 +81,9 @@ def import_file():
         )
         return
 
+    if replace:
+        graph.clear()
+
     graph.extend(g)
 
 
@@ -104,18 +107,29 @@ def save_as_file():
     file.close()
 
 
-add_menu(
+file_menu = add_menu(
     toolbar,
     "File",
-    ("Import", import_file),
     ("Save as", save_as_file),
 )
 
-add_menu(
+add_sub_menu(
+    file_menu,
+    "Import",
+    ("Keep current", lambda: import_file(False)),
+    ("Replace current", lambda: import_file(True)),
+)
+
+view_menu = add_menu(
     toolbar,
+    "View",
+)
+
+add_sub_menu(
+    view_menu,
     "Zoom",
-    ("Zoom In", lambda: zoom("in", canvas, widget_state)),
-    ("Zoom Out", lambda: zoom("out", canvas, widget_state)),
+    ("In", lambda: zoom("in", canvas, widget_state)),
+    ("Out", lambda: zoom("out", canvas, widget_state)),
 )
 
 
@@ -182,15 +196,23 @@ def remove_edge():
     graph.remove_edge_by_id(id)
 
 
-add_menu(
+graph_menu = add_menu(
     toolbar,
     "Graph",
-    ("Show Infos", lambda: print("Show Infos")),
-    ("Add Node", add_node),
-    ("Add Edge", add_edge),
-    ("Remove Node", remove_node),
-    ("Remove Edge", remove_edge),
     ("Clear", graph.clear),
+)
+
+add_sub_menu(
+    graph_menu,
+    "Show",
+    ("Info", lambda: print("Show Infos")),
+)
+add_sub_menu(graph_menu, "Add", ("Node", add_node), ("Edge", add_edge))
+add_sub_menu(
+    graph_menu,
+    "Remove",
+    ("Node", remove_node),
+    ("Edge", remove_edge),
 )
 
 
