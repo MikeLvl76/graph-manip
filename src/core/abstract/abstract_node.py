@@ -15,6 +15,9 @@ class AbstractNode(AbstractElement):
     def __init__(
         self, label: str | None = None, **kwargs: Unpack[NodeAttributes]
     ) -> None:
+        if "edges" not in kwargs:
+            kwargs["edges"] = ()
+
         super().__init__(label, **kwargs)
 
     def get_edges(self) -> set[str]:
