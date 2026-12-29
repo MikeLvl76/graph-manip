@@ -2,18 +2,12 @@ import platform
 from tkinter import (
     Canvas,
     Tk,
-    filedialog,
-    messagebox,
-    simpledialog,
 )
 
-from src.core.file.read import read_graph
-from src.core.file.writer import write_graph
 from src.core.graph import Graph
-from src.core.node import Node
 from src.gui.events.edge.context_menu import open_edge_menu
 from src.gui.events.edge.hover import on_edge_enter, on_edge_leave
-from src.gui.events.misc.zoom import on_zoom, zoom
+from src.gui.events.misc.zoom import on_zoom
 from src.gui.events.node.context_menu import open_node_menu
 from src.gui.events.node.drag import (
     on_mouse_motion_node,
@@ -22,11 +16,10 @@ from src.gui.events.node.drag import (
 )
 from src.gui.events.node.hover import on_node_enter, on_node_leave
 from src.gui.render.graph import render_graph
-from src.gui.ui.askpick import (
-    ask_multiple_pick_value,
-    ask_pick_value,
-)
-from src.gui.ui.toolbar import add_menu, add_sub_menu, add_toolbar
+from src.gui.render.toolbar.file_menu import render_file_menu
+from src.gui.render.toolbar.graph_menu import render_graph_menu
+from src.gui.render.toolbar.view_menu import render_view_menu
+from src.gui.ui.toolbar import add_toolbar
 from src.gui.ui.tooltip import Tooltip
 from src.gui.utils.state import WidgetState
 from src.gui.utils.style import RenderStyle
@@ -51,172 +44,6 @@ canvas = Canvas(
 )
 canvas.pack()
 
-tooltip = Tooltip(root)
-
-
-def import_file(replace: bool):
-    file = filedialog.askopenfile(
-        mode="r",
-        title="Upload graph file",
-        filetypes=[("JSON file", "*.json")],
-    )
-
-    if not file:
-        messagebox.showerror(
-            parent=root,
-            title="Import error",
-            message="Could not import file",
-            icon="error",
-        )
-        return
-
-    g = read_graph(file)
-
-    if not g:
-        messagebox.showerror(
-            parent=root,
-            title="Process error",
-            message="Could not create graph",
-            icon="error",
-        )
-        return
-
-    if replace:
-        graph.clear()
-
-    graph.extend(g)
-
-
-def save_as_file():
-    file = filedialog.asksaveasfile(
-        title="Save as",
-        defaultextension=".json",
-        filetypes=[("JSON file", "*.json")],
-    )
-
-    if not file:
-        messagebox.showerror(
-            parent=root,
-            title="Save error",
-            message="Could not save file",
-            icon="error",
-        )
-        return
-
-    file.write(write_graph(graph))
-    file.close()
-
-
-file_menu = add_menu(
-    toolbar,
-    "File",
-    ("Save as", save_as_file),
-)
-
-add_sub_menu(
-    file_menu,
-    "Import",
-    ("Keep current", lambda: import_file(False)),
-    ("Replace current", lambda: import_file(True)),
-)
-
-view_menu = add_menu(
-    toolbar,
-    "View",
-)
-
-add_sub_menu(
-    view_menu,
-    "Zoom",
-    ("In", lambda: zoom("in", canvas, widget_state)),
-    ("Out", lambda: zoom("out", canvas, widget_state)),
-)
-
-
-def add_node():
-    label = simpledialog.askstring(
-        parent=root, title="Add Node", prompt="Type label", initialvalue="Node"
-    )
-
-    if not label:
-        return
-
-    graph.add_node(Node(label))
-
-
-def remove_node():
-    id = ask_pick_value(
-        root,
-        "Remove Node",
-        "Pick id to remove matching node",
-        [n.get_id() for n in graph.get_nodes()],
-    )
-
-    if not id:
-        return
-
-    graph.remove_node_by_id(id)
-
-
-def add_edge():
-    values = ask_multiple_pick_value(
-        root,
-        "Add Edge",
-        ("Select source", [n.get_id() for n in graph.get_nodes()]),
-        ("Select dest", [n.get_id() for n in graph.get_nodes()]),
-    )
-
-    if len(values) != 2:
-        return
-
-    (source, dest) = values
-
-    if not source or not dest or source == dest:
-        return
-
-    edge = graph.connect_nodes_by_id(source, dest)
-
-    if not edge:
-        return
-
-    graph.add_edge(edge)
-
-
-def remove_edge():
-    id = ask_pick_value(
-        root,
-        "Remove Edge",
-        "Pick id to remove matching edge",
-        [e.get_id() for e in graph.get_edges()],
-    )
-
-    if not id:
-        return
-
-    graph.remove_edge_by_id(id)
-
-
-graph_menu = add_menu(
-    toolbar,
-    "Graph",
-    ("Clear", graph.clear),
-)
-
-add_sub_menu(
-    graph_menu,
-    "Show",
-    ("Info", lambda: print("Show Infos")),
-)
-add_sub_menu(graph_menu, "Add", ("Node", add_node), ("Edge", add_edge))
-add_sub_menu(
-    graph_menu,
-    "Remove",
-    ("Node", remove_node),
-    ("Edge", remove_edge),
-)
-
-
-# Widget state handler
 widget_state = WidgetState()
 widget_state.line_id = canvas.create_line(
     0,
@@ -227,6 +54,12 @@ widget_state.line_id = canvas.create_line(
     state="hidden",
     width=3,
 )
+tooltip = Tooltip(root)
+
+
+render_file_menu(root, toolbar, graph)
+render_view_menu(toolbar, canvas, widget_state)
+render_graph_menu(root, toolbar, graph)
 
 
 # Observe graph renderer
