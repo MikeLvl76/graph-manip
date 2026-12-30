@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from src.core.edge import Edge
 from src.core.graph_observer import GraphObserver
@@ -188,6 +188,22 @@ class Graph(GraphObserver):
                         neighbors.add(found)
 
         return neighbors
+
+    def get_degree(self, which: Literal["in", "out", "both"], node: Node) -> int:
+        if which == "both":
+            return len(node.get_edges())
+
+        degree = 0
+        for id in node.get_edges():
+            edge = self.get_edge(id)
+
+            if not edge:
+                continue
+
+            if edge.has_endpoint("dest" if which == "in" else "source", node.get_id()):
+                degree += 1
+
+        return degree
 
     def copy_node(self, node: Node) -> Node:
         new = Node(node.get_label(), **node.get_attributes())

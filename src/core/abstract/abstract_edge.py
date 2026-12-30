@@ -51,6 +51,9 @@ class AbstractEdge(AbstractElement):
 
         self._attributes[endpoint] = id
 
+    def has_endpoint(self, endpoint: Literal["source", "dest"], id: str) -> bool:
+        return self._attributes[endpoint] == id
+
     def contains(self, id: str) -> bool:
         return id in (self._attributes["source"], self._attributes["dest"])
 

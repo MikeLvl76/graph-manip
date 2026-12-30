@@ -6,6 +6,7 @@ from tkinter import Misc, simpledialog, ttk
 from src.core.graph import Graph
 from src.core.node import Node
 from src.gui.ui.askpick import ask_multiple_pick_value, ask_pick_value
+from src.gui.ui.modal import modal
 from src.gui.ui.toolbar import add_menu, add_sub_menu
 
 
@@ -72,6 +73,35 @@ def remove_edge(root: Misc, graph: Graph):
     graph.remove_edge_by_id(id)
 
 
+def show_infos(g: Graph) -> str:
+    infos = ""
+
+    nodes = g.get_nodes()
+    edges = g.get_edges()
+
+    infos += f"{len(nodes)} nodes\n"
+    infos += f"{len(edges)} edges\n"
+
+    infos += (
+        f"Min degree (In): {min((g.get_degree('in', n) for n in nodes), default=0)}\n"
+    )
+    infos += (
+        f"Max degree (In): {max((g.get_degree('in', n) for n in nodes), default=0)}\n"
+    )
+
+    infos += (
+        f"Min degree (Out): {min((g.get_degree('out', n) for n in nodes), default=0)}\n"
+    )
+    infos += (
+        f"Max degree (Out): {max((g.get_degree('out', n) for n in nodes), default=0)}\n"
+    )
+
+    infos += f"Min degree (Total): {min((g.get_degree('both', n) for n in nodes), default=0)}\n"
+    infos += f"Max degree (Total): {max((g.get_degree('both', n) for n in nodes), default=0)}\n"
+
+    return infos
+
+
 def render_graph_menu(root: Misc, toolbar: ttk.Frame, graph: Graph):
     graph_menu = add_menu(
         toolbar,
@@ -82,7 +112,7 @@ def render_graph_menu(root: Misc, toolbar: ttk.Frame, graph: Graph):
     add_sub_menu(
         graph_menu,
         "Show",
-        ("Info", lambda: print("Show Infos")),
+        ("Info", lambda: modal(root, "Infos", show_infos(graph))),
     )
     add_sub_menu(
         graph_menu,
