@@ -197,7 +197,7 @@ class Graph(GraphObserver):
         for id in node.get_edges():
             edge = self.get_edge(id)
 
-            if not edge:
+            if not edge or not edge.is_directed():
                 continue
 
             if edge.has_endpoint("dest" if which == "in" else "source", node.get_id()):
