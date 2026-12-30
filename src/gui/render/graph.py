@@ -6,6 +6,7 @@ from src.core.graph import Graph
 from src.core.graph_observer import GraphEvent
 from src.core.node import Node
 from src.gui.utils.helpers import (
+    compute_middle_position,
     compute_triangle_position,
     get_node_connector_position,
 )
@@ -132,6 +133,16 @@ def render_edge(canvas: Canvas, edge: Edge, widget_state: WidgetState):
         width=3,
         tags=("graph", "edge", f"edge_id_{edge.get_id()}"),
     )
+
+    pos = compute_middle_position(*source, *dest, 18.0)
+    label = canvas.create_text(
+        *pos,
+        text=edge.get_weight(),
+        tags=("graph", "edge", f"edge_id_{edge.get_id()}", "weight"),
+        fill="#ffffff",
+        font=("Arial", 10),
+    )
+    widget_state.weight_label_items[edge.get_id()] = label
 
     if edge.is_directed():
         points = compute_triangle_position(*source, *dest)

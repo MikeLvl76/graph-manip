@@ -59,6 +59,20 @@ def get_connector_index(canvas: Canvas, item: int) -> int | None:
     return None
 
 
+def compute_middle_position(
+    x1: float, y1: float, x2: float, y2: float, offset: float = 0.0
+) -> tuple[float, float]:
+    mid_x = (x1 + x2) / 2
+    mid_y = (y1 + y2) / 2
+
+    angle = math.atan2(y2 - y1, x2 - x1)
+
+    perp_x = math.cos(angle + math.pi / 2) + offset
+    perp_y = math.sin(angle + math.pi / 2) + offset
+
+    return (mid_x + math.cos(angle) + perp_x, mid_y + math.sin(angle) + perp_y)
+
+
 def compute_triangle_position(
     x1: float,
     y1: float,
@@ -118,6 +132,12 @@ def update_connected_edges(
 
         if item is not None:
             canvas.coords(item, *source, *dest)
+
+        label = widget_state.weight_label_items.get(edge.get_id())
+
+        if label is not None:
+            pos = compute_middle_position(*source, *dest, 18.0)
+            canvas.coords(label, *pos)
 
         triangle = widget_state.direction_items.get(edge.get_id())
 
