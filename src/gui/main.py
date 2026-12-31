@@ -61,7 +61,6 @@ render_file_menu(root, toolbar, graph)
 render_view_menu(toolbar, canvas, widget_state)
 render_graph_menu(root, toolbar, graph)
 
-
 # Observe graph renderer
 graph.add_observer(
     lambda e: render_graph(

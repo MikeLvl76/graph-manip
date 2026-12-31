@@ -1,10 +1,12 @@
 __all__ = ["render_graph_menu"]
 
 
+from random import uniform
 from tkinter import Misc, simpledialog, ttk
 
 from src.core.graph import Graph
 from src.core.node import Node
+from src.gui.ui.askform import FormField, ask_form
 from src.gui.ui.askpick import ask_multiple_pick_value, ask_pick_value
 from src.gui.ui.modal import modal
 from src.gui.ui.toolbar import add_menu, add_sub_menu
@@ -102,10 +104,59 @@ def show_infos(g: Graph) -> str:
     return infos
 
 
+def generate(
+    root: Misc,
+) -> Graph:
+    g = Graph()
+
+    form = ask_form(
+        root,
+        "Generate new graph",
+        FormField("node_count", "Number of nodes", int, 0),
+        FormField("enable_connection", "Connect nodes", bool, False),
+        FormField("random_weight", "Set random weight", bool, False),
+    )
+
+    if not form:
+        return g
+
+    node_count = form.get("node_count")
+    enable_connection = form.get("enable_connection")
+    random_weight = form.get("random_weight")
+
+    if not node_count or enable_connection is None:
+        return g
+
+    for i in range(node_count):
+        g.add_node(Node(f"Node {i + 1}"))
+
+    if enable_connection:
+        nodes = list(g.get_nodes())
+
+        if len(nodes) > 1:
+            for i, node in enumerate(nodes):
+                next_node = nodes[(i + 1) % len(nodes)]
+
+                edge = g.connect_nodes(node, next_node)
+
+                if edge is not None:
+                    if random_weight:
+                        edge.set_weight(round(uniform(1.0, 10.0), 3))
+                    g.add_edge(edge)
+
+    return g
+
+
 def render_graph_menu(root: Misc, toolbar: ttk.Frame, graph: Graph):
     graph_menu = add_menu(
         toolbar,
         "Graph",
+    )
+
+    add_sub_menu(
+        graph_menu,
+        "Graph",
+        ("Generate", lambda: graph.extend(generate(root))),
         ("Clear", graph.clear),
     )
 
