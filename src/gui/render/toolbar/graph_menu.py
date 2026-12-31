@@ -1,7 +1,7 @@
 __all__ = ["render_graph_menu"]
 
 
-from random import uniform
+from random import randint, uniform
 from tkinter import Misc, simpledialog, ttk
 
 from src.core.graph import Graph
@@ -101,6 +101,8 @@ def show_infos(g: Graph) -> str:
     infos += f"Min degree (Total): {min((g.get_degree('both', n) for n in nodes), default=0)}\n"
     infos += f"Max degree (Total): {max((g.get_degree('both', n) for n in nodes), default=0)}\n"
 
+    infos += f"Max weight: {max((e.get_weight() for e in edges), default=0.0)}"
+
     return infos
 
 
@@ -147,6 +149,39 @@ def generate(
     return g
 
 
+def generate_random(
+    node_range: tuple[int, int] = (1, 5),
+    connections_range: tuple[int, int] = (1, 3),
+    weight_range: tuple[float, float] = (1.0, 10.0),
+) -> Graph:
+    g = Graph()
+
+    count = randint(*node_range)
+
+    for i in range(count):
+        g.add_node(Node(f"Node {i + 1}"))
+
+    nodes = list(g.get_nodes())
+    connections = min(randint(*connections_range), len(nodes) - 1)
+
+    while connections > 0:
+        i = randint(0, len(nodes) - 1)
+        j = randint(0, len(nodes) - 1)
+
+        n1 = nodes[i]
+        n2 = nodes[j]
+
+        edge = g.connect_nodes(n1, n2)
+
+        if edge is not None:
+            edge.set_weight(round(uniform(*weight_range), 3))
+            g.add_edge(edge)
+
+        connections -= 1
+
+    return g
+
+
 def render_graph_menu(root: Misc, toolbar: ttk.Frame, graph: Graph):
     graph_menu = add_menu(
         toolbar,
@@ -155,16 +190,17 @@ def render_graph_menu(root: Misc, toolbar: ttk.Frame, graph: Graph):
 
     add_sub_menu(
         graph_menu,
-        "Graph",
-        ("Generate", lambda: graph.extend(generate(root))),
-        ("Clear", graph.clear),
+        "Generate",
+        (
+            "Custom",
+            lambda: graph.extend(generate(root)),
+        ),
+        (
+            "Random",
+            lambda: graph.extend(generate_random((10, 20), (5, 15), (10.0, 50.0))),
+        ),
     )
 
-    add_sub_menu(
-        graph_menu,
-        "Show",
-        ("Info", lambda: modal(root, "Infos", show_infos(graph))),
-    )
     add_sub_menu(
         graph_menu,
         "Node",
@@ -176,4 +212,11 @@ def render_graph_menu(root: Misc, toolbar: ttk.Frame, graph: Graph):
         "Edge",
         ("Add", lambda: add_edge(root, graph)),
         ("Remove", lambda: remove_edge(root, graph)),
+    )
+
+    add_sub_menu(
+        graph_menu,
+        "More",
+        ("Info", lambda: modal(root, "Infos", show_infos(graph))),
+        ("Clear", graph.clear),
     )
