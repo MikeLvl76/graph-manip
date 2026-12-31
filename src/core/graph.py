@@ -80,7 +80,9 @@ class Graph(GraphObserver):
         self._notify("edge_added")
         return edge
 
-    def connect_nodes(self, source: Node, dest: Node) -> Edge | None:
+    def connect_nodes(
+        self, source: Node, dest: Node, directed: bool = False
+    ) -> Edge | None:
         if (
             source == dest
             or not source
@@ -90,7 +92,11 @@ class Graph(GraphObserver):
             return
 
         edge = Edge(
-            None, source=source.get_id(), dest=dest.get_id(), directed=True, weight=0.0
+            None,
+            source=source.get_id(),
+            dest=dest.get_id(),
+            directed=directed,
+            weight=0.0,
         )
 
         source.add_edges(edge.get_id())
