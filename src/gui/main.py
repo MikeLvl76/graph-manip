@@ -18,6 +18,7 @@ from src.gui.events.node.hover import on_node_enter, on_node_leave
 from src.gui.render.graph import render_graph
 from src.gui.render.toolbar.file_menu import render_file_menu
 from src.gui.render.toolbar.graph_menu import render_graph_menu
+from src.gui.render.toolbar.help_menu import render_help_menu
 from src.gui.render.toolbar.view_menu import render_view_menu
 from src.gui.ui.toolbar import add_toolbar
 from src.gui.ui.tooltip import Tooltip
@@ -60,6 +61,7 @@ tooltip = Tooltip(root)
 render_file_menu(root, toolbar, graph)
 render_view_menu(toolbar, canvas, widget_state)
 render_graph_menu(root, toolbar, graph)
+render_help_menu(root, toolbar)
 
 # Observe graph renderer
 graph.add_observer(
