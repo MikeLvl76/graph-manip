@@ -17,6 +17,7 @@ from src.gui.events.node.drag import (
 from src.gui.events.node.hover import on_node_enter, on_node_leave
 from src.gui.render.background import render_background
 from src.gui.render.graph import render_graph
+from src.gui.render.toolbar.algo_menu import render_algo_menu
 from src.gui.render.toolbar.file_menu import render_file_menu
 from src.gui.render.toolbar.graph_menu import render_graph_menu
 from src.gui.render.toolbar.help_menu import render_help_menu
@@ -60,6 +61,7 @@ widget_state.line_id = canvas.create_line(
 render_file_menu(root, toolbar, graph)
 render_view_menu(toolbar, canvas, widget_state)
 render_graph_menu(root, toolbar, graph)
+render_algo_menu(root, toolbar)
 render_help_menu(root, toolbar)
 
 # Observe graph renderer
