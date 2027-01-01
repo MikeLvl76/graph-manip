@@ -155,7 +155,9 @@ elif platform.system() == "Linux":
 
 
 render_background(
-    canvas, (-SCREEN_WIDTH, SCREEN_WIDTH * 2), (-SCREEN_HEIGHT, SCREEN_HEIGHT * 2)
+    canvas,
+    (-SCREEN_WIDTH, SCREEN_WIDTH * 2),
+    (-SCREEN_HEIGHT, SCREEN_HEIGHT * 2),
 )
 render_graph(
     canvas,

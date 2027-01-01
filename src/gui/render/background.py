@@ -1,7 +1,11 @@
 from tkinter import Canvas
 
 
-def render_background(canvas: Canvas, width: tuple[int, int], height: tuple[int, int]):
+def render_background(
+    canvas: Canvas,
+    width: tuple[int, int],
+    height: tuple[int, int],
+):
     step = 100
     for x in range(*width, step):
         for y in range(*height, step):
