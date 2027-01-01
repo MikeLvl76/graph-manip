@@ -15,6 +15,7 @@ from src.gui.events.node.drag import (
     on_mouse_release_node,
 )
 from src.gui.events.node.hover import on_node_enter, on_node_leave
+from src.gui.render.background import render_background
 from src.gui.render.graph import render_graph
 from src.gui.render.toolbar.file_menu import render_file_menu
 from src.gui.render.toolbar.graph_menu import render_graph_menu
@@ -153,7 +154,9 @@ elif platform.system() == "Linux":
     canvas.bind("<Button-5>", lambda e: on_zoom(e, canvas, widget_state))
 
 
-# render_background(canvas, (SCREEN_WIDTH, SCREEN_HEIGHT))
+render_background(
+    canvas, (-SCREEN_WIDTH, SCREEN_WIDTH * 2), (-SCREEN_HEIGHT, SCREEN_HEIGHT * 2)
+)
 render_graph(
     canvas,
     (SCREEN_WIDTH, SCREEN_HEIGHT),
