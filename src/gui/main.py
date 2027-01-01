@@ -55,8 +55,6 @@ widget_state.line_id = canvas.create_line(
     state="hidden",
     width=3,
 )
-tooltip = Tooltip(root)
-
 
 render_file_menu(root, toolbar, graph)
 render_view_menu(toolbar, canvas, widget_state)
@@ -74,6 +72,8 @@ graph.add_observer(
 # Node/Edge context menu
 canvas.tag_bind("node", "<Button-3>", lambda e: open_node_menu(e, canvas, graph))
 canvas.tag_bind("edge", "<Button-3>", lambda e: open_edge_menu(e, canvas, graph))
+
+tooltip = Tooltip(root)
 
 # Node hover event
 canvas.tag_bind(

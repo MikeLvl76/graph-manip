@@ -11,7 +11,7 @@ RenderStyle = Enum(
         ("NODE_TEXT_COLOR", "#f0ebeb"),
         ("NODE_TEXT_COLOR_HOVER", "#838282"),
         ("NODE_WIDTH", 150),
-        ("NODE_HEIGHT", 50),
+        ("NODE_HEIGHT", 75),
         ("NODE_RADIUS", 30),
         ("EDGE_CONNECTOR_RADIUS", 5),
         ("LINE_DRAWING_COLOR", "#1cd21c"),

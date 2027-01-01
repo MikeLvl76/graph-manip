@@ -80,6 +80,26 @@ def render_node(
         splinesteps=128,
     )
 
+    canvas.create_text(
+        x0 + width / 2,
+        y0 + 10,
+        text=f"#{node.get_id()}",
+        fill=style.NODE_TEXT_COLOR.value,
+        tags=("graph", "node", node_tag, "node-id-label"),
+    )
+
+    # Separator
+    canvas.create_line(
+        x0 + 10,
+        y0 + 20,
+        x0 + width - 10,
+        y0 + 20,
+        fill=RenderStyle.NODE_BORDER_COLOR.value,
+        width=1,
+        smooth=True,
+        tags=("graph", "node", node_tag, "node-separator"),
+    )
+
     label = node.get_label()
 
     canvas.create_text(
