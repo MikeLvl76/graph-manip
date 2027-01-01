@@ -32,11 +32,15 @@ def on_node_enter(
     if node:
         tooltip.set_head(f"Node #{node_id}")
 
-        count = len(node.get_edges())
+        degree = (
+            graph.get_degree("in", node),
+            graph.get_degree("out", node),
+            graph.get_degree("both", node),
+        )
 
-        text = f"Connections: {count}\n"
+        text = f"Degree (In, Out, Total): {degree}\n"
 
-        if count > 0:
+        if len(node.get_edges()) > 0:
             for neighbor in graph.get_neighbors(node):
                 text += f"Connected to node #{neighbor.get_id()}\n"
 
